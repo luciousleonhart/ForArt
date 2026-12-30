@@ -1082,6 +1082,316 @@ body {
   color: var(--ink-primary);
 }
 
+/* Polaroid Day One Photo Slot */
+.polaroid-slot {
+  width: 100%;
+}
+
+.polaroid-empty {
+  width: 100%;
+  padding: 20px 14px;
+  border-radius: 14px;
+  border: 1.5px dashed rgba(158, 55, 74, 0.34);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 253, 249, 0.9) 0%,
+    rgba(248, 233, 236, 0.4) 100%
+  );
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.polaroid-empty[hidden],
+.polaroid-filled[hidden] {
+  display: none;
+}
+
+.polaroid-camera-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--crimson-soft);
+  color: var(--crimson);
+  display: grid;
+  place-items: center;
+  margin-bottom: 2px;
+}
+
+.polaroid-prompt {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.24rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.polaroid-hint {
+  margin: 0 0 6px;
+  font-size: 0.8rem;
+  color: var(--ink-secondary);
+}
+
+.polaroid-trigger-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.photo-trigger-btn {
+  min-height: 42px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(184, 139, 88, 0.42);
+  background: #fffdf9;
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.photo-trigger-btn.primary {
+  border-color: transparent;
+  background: var(--crimson);
+  color: #fffdf9;
+  box-shadow: 0 8px 18px -8px rgba(158, 55, 74, 0.6);
+}
+
+.photo-trigger-btn:active {
+  transform: scale(0.96);
+}
+
+.polaroid-filled {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  animation: fadeSlideUp 0.45s var(--ease-spring);
+}
+
+.polaroid-frame {
+  width: 100%;
+  max-width: 310px;
+  padding: 12px 12px 14px;
+  background: #ffffff;
+  border-radius: 10px;
+  border: 1px solid rgba(184, 139, 88, 0.28);
+  box-shadow: 0 14px 28px -14px rgba(45, 31, 36, 0.24);
+  transform: rotate(-1deg);
+}
+
+.polaroid-frame img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #f4ece3;
+}
+
+.polaroid-caption {
+  margin: 10px 0 0;
+  font-family: var(--font-script);
+  font-size: 1.28rem;
+  color: var(--ink-primary);
+  line-height: 1.15;
+}
+
+.polaroid-photo-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.photo-mini-btn {
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(184, 139, 88, 0.36);
+  background: #fffdf9;
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.photo-mini-btn.subtle {
+  color: var(--ink-muted);
+}
+
+/* Live Polaroid Camera Modal */
+.camera-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  padding: 18px;
+  background: rgba(34, 21, 25, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.camera-modal[hidden] {
+  display: none;
+}
+
+.camera-dialog {
+  width: 100%;
+  max-width: 400px;
+  background: var(--paper);
+  border-radius: 20px;
+  border: 1px solid var(--paper-edge);
+  padding: 18px;
+  box-shadow: 0 28px 60px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.camera-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.camera-dialog-head h3 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.45rem;
+  color: var(--crimson-dark);
+}
+
+.camera-close-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--paper-edge);
+  background: #fff;
+  color: var(--ink-secondary);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.camera-viewfinder {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #1f1619;
+}
+
+.camera-viewfinder video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.camera-viewfinder video.mirrored {
+  transform: scaleX(-1);
+}
+
+.camera-flash {
+  position: absolute;
+  inset: 0;
+  background: #ffffff;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.camera-flash.flash-on {
+  animation: flashBurst 0.42s ease-out;
+}
+
+@keyframes flashBurst {
+  0% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.camera-countdown {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-serif);
+  font-size: 4.5rem;
+  font-weight: 600;
+  color: #ffffff;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+
+.camera-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+}
+
+.camera-side-btn {
+  min-width: 58px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid rgba(184, 139, 88, 0.4);
+  background: #fffdf9;
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.camera-shutter-btn {
+  width: 66px;
+  height: 66px;
+  padding: 4px;
+  border-radius: 50%;
+  border: 3px solid var(--crimson);
+  background: #fffdf9;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: transform 0.15s ease;
+}
+
+.camera-shutter-btn:active {
+  transform: scale(0.92);
+}
+
+.shutter-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--crimson);
+}
+
+.camera-fallback-link {
+  border: none;
+  background: none;
+  padding: 4px;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 .keepsake-date-box {
   width: 100%;
   padding: 16px 14px;
