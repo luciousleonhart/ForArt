@@ -11,7 +11,7 @@ window.CONFESSION_CONFIG = {
 
   // Ganti "[Namamu]" dengan nama atau inisialmu yang akan tampil setelah "Always,"
   // Kosongkan ("") jika ingin berhenti hanya di kata "Always," tanpa nama.
-  senderName: "[Namamu]",
+  senderName: "Dear Putra",
 
   // Opsional: Masukkan nomor WhatsApp kamu dengan format internasional tanpa '+' atau '0'
   // Contoh: "6281234567890"
