@@ -74,6 +74,31 @@
   const resetDemoBtn = document.getElementById("reset-demo-btn");
   const toastEl = document.getElementById("toast");
 
+  // Polaroid Photo & Live Camera Elements
+  const polaroidEmpty = document.getElementById("polaroid-empty");
+  const polaroidFilled = document.getElementById("polaroid-filled");
+  const polaroidPrompt = document.getElementById("polaroid-prompt");
+  const dayOnePhotoImg = document.getElementById("day-one-photo-img");
+  const polaroidCaption = document.getElementById("polaroid-caption");
+  const openCameraBtn = document.getElementById("open-camera-btn");
+  const choosePhotoBtn = document.getElementById("choose-photo-btn");
+  const retakePhotoBtn = document.getElementById("retake-photo-btn");
+  const removePhotoBtn = document.getElementById("remove-photo-btn");
+  const nativeCameraInput = document.getElementById("native-camera-input");
+  const photoFileInput = document.getElementById("photo-file-input");
+
+  const cameraModal = document.getElementById("camera-modal");
+  const closeCameraBtn = document.getElementById("close-camera-btn");
+  const cameraVideo = document.getElementById("camera-video");
+  const cameraFlash = document.getElementById("camera-flash");
+  const cameraCountdown = document.getElementById("camera-countdown");
+  const flipCameraBtn = document.getElementById("flip-camera-btn");
+  const shutterBtn = document.getElementById("shutter-btn");
+  const timerShutterBtn = document.getElementById("timer-shutter-btn");
+  const cameraNativeFallbackBtn = document.getElementById(
+    "camera-native-fallback-btn"
+  );
+
   let counterTimer = null;
   let toastTimer = null;
   let isReviewMode = false;
@@ -419,7 +444,9 @@
 
     psNoteText.textContent =
       cfg.psNote ||
-      "I meant every single word. Thank you for making today my favorite date.";
+      "I meant every single word. Thank you for letting me finally say this out loud—and for making today my favorite date.";
+    polaroidPrompt.textContent =
+      cfg.photoPrompt || "Capture our Day One moment";
     keepsakeCouple.textContent = getCoupleLine();
 
     // Render date ideas
@@ -667,6 +694,7 @@
     celebrationAnswerNote.textContent = `You answered "${record.choice}" — and made today unforgettable.`;
     officialDateText.textContent = formatOfficialDate(dateObj);
     officialTimeText.textContent = formatWeekdayTime(dateObj);
+    renderDayOnePhoto(record);
     renderDateIdeaSelection(record.dateIdea || "");
     updateShareLinks(record);
 
@@ -779,7 +807,238 @@
   });
 
   // =========================================================================
-  // KEEPSAKE PNG GENERATOR (1080 x 1350 offscreen Canvas, 100% offline-safe)
+  // DAY ONE POLAROID PHOTO BOOTH (Live Camera + Gallery + 4:3 Compression)
+  // =========================================================================
+  let cameraStream = null;
+  let cameraFacing = "user";
+  let countdownTimerId = null;
+
+  function renderDayOnePhoto(record) {
+    if (record && record.photoDataUrl) {
+      polaroidEmpty.hidden = true;
+      polaroidFilled.hidden = false;
+      dayOnePhotoImg.src = record.photoDataUrl;
+      const dateStr = formatOfficialDate(new Date(record.acceptedAt));
+      polaroidCaption.textContent = `Day One · ${dateStr}`;
+    } else {
+      polaroidEmpty.hidden = false;
+      polaroidFilled.hidden = true;
+      dayOnePhotoImg.removeAttribute("src");
+    }
+  }
+
+  function savePhotoDataUrl(dataUrl) {
+    if (!currentRecord) return;
+    currentRecord.photoDataUrl = dataUrl;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(currentRecord));
+    } catch {
+      showToast("Photo added! (Save PNG to keep it permanently)");
+    }
+    renderDayOnePhoto(currentRecord);
+    soundEngine.playNote(523.25, 0, 1.2, 0.025);
+    const rect = polaroidFilled.getBoundingClientRect();
+    burstParticles(
+      rect.left + rect.width / 2 || window.innerWidth / 2,
+      rect.top + 100 || window.innerHeight * 0.4,
+      24,
+      true
+    );
+    showToast("Moment captured on Our Day One ♥");
+  }
+
+  function coverCropToDataUrl(source, srcW, srcH, mirrorX) {
+    const targetW = 800;
+    const targetH = 600;
+    const offscreen = document.createElement("canvas");
+    offscreen.width = targetW;
+    offscreen.height = targetH;
+    const g = offscreen.getContext("2d");
+
+    const targetRatio = targetW / targetH;
+    const srcRatio = srcW / srcH;
+    let sx = 0;
+    let sy = 0;
+    let sw = srcW;
+    let sh = srcH;
+
+    if (srcRatio > targetRatio) {
+      sw = srcH * targetRatio;
+      sx = (srcW - sw) / 2;
+    } else {
+      sh = srcW / targetRatio;
+      sy = (srcH - sh) / 2;
+    }
+
+    g.save();
+    if (mirrorX) {
+      g.translate(targetW, 0);
+      g.scale(-1, 1);
+    }
+    g.drawImage(source, sx, sy, sw, sh, 0, 0, targetW, targetH);
+    g.restore();
+
+    return offscreen.toDataURL("image/jpeg", 0.84);
+  }
+
+  function handleSelectedImageFile(file) {
+    if (!file || !file.type.startsWith("image/")) {
+      showToast("Please choose an image file.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const dataUrl = coverCropToDataUrl(
+          img,
+          img.naturalWidth || img.width,
+          img.naturalHeight || img.height,
+          false
+        );
+        savePhotoDataUrl(dataUrl);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function stopCameraStream() {
+    if (countdownTimerId) {
+      clearInterval(countdownTimerId);
+      countdownTimerId = null;
+    }
+    cameraCountdown.textContent = "";
+    if (cameraStream) {
+      cameraStream.getTracks().forEach((track) => track.stop());
+      cameraStream = null;
+    }
+    cameraVideo.srcObject = null;
+  }
+
+  function closeCameraModal() {
+    stopCameraStream();
+    cameraModal.hidden = true;
+  }
+
+  async function startCameraStream() {
+    stopCameraStream();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error("Camera API unavailable");
+    }
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: cameraFacing,
+        width: { ideal: 1280 },
+        height: { ideal: 960 },
+      },
+      audio: false,
+    });
+    cameraVideo.srcObject = cameraStream;
+    cameraVideo.classList.toggle("mirrored", cameraFacing === "user");
+    await cameraVideo.play();
+  }
+
+  async function openCameraBooth() {
+    cameraModal.hidden = false;
+    try {
+      await startCameraStream();
+    } catch {
+      closeCameraModal();
+      showToast("Opening phone camera / photo picker...");
+      nativeCameraInput.click();
+    }
+  }
+
+  function snapCameraFrame() {
+    if (!cameraVideo.videoWidth || !cameraVideo.videoHeight) return;
+    cameraFlash.classList.remove("flash-on");
+    void cameraFlash.offsetWidth;
+    cameraFlash.classList.add("flash-on");
+
+    const dataUrl = coverCropToDataUrl(
+      cameraVideo,
+      cameraVideo.videoWidth,
+      cameraVideo.videoHeight,
+      cameraFacing === "user"
+    );
+    setTimeout(() => {
+      closeCameraModal();
+      savePhotoDataUrl(dataUrl);
+    }, 240);
+  }
+
+  function triggerCountdownSnap() {
+    if (countdownTimerId) return;
+    let count = 3;
+    cameraCountdown.textContent = String(count);
+    soundEngine.playNote(440, 0, 0.25, 0.02);
+
+    countdownTimerId = setInterval(() => {
+      count -= 1;
+      if (count > 0) {
+        cameraCountdown.textContent = String(count);
+        soundEngine.playNote(440, 0, 0.25, 0.02);
+      } else {
+        clearInterval(countdownTimerId);
+        countdownTimerId = null;
+        cameraCountdown.textContent = "";
+        snapCameraFrame();
+      }
+    }, 900);
+  }
+
+  openCameraBtn.addEventListener("click", openCameraBooth);
+  retakePhotoBtn.addEventListener("click", openCameraBooth);
+  choosePhotoBtn.addEventListener("click", () => photoFileInput.click());
+
+  removePhotoBtn.addEventListener("click", () => {
+    if (!currentRecord) return;
+    delete currentRecord.photoDataUrl;
+    saveState(currentRecord);
+    renderDayOnePhoto(currentRecord);
+    showToast("Photo removed");
+  });
+
+  photoFileInput.addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (file) handleSelectedImageFile(file);
+    e.target.value = "";
+  });
+
+  nativeCameraInput.addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (file) handleSelectedImageFile(file);
+    e.target.value = "";
+  });
+
+  closeCameraBtn.addEventListener("click", closeCameraModal);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !cameraModal.hidden) {
+      closeCameraModal();
+    }
+  });
+  cameraModal.addEventListener("click", (e) => {
+    if (e.target === cameraModal) closeCameraModal();
+  });
+  flipCameraBtn.addEventListener("click", async () => {
+    cameraFacing = cameraFacing === "user" ? "environment" : "user";
+    try {
+      await startCameraStream();
+    } catch {
+      cameraFacing = cameraFacing === "user" ? "environment" : "user";
+      showToast("Other camera is not available on this device");
+    }
+  });
+  shutterBtn.addEventListener("click", snapCameraFrame);
+  timerShutterBtn.addEventListener("click", triggerCountdownSnap);
+  cameraNativeFallbackBtn.addEventListener("click", () => {
+    closeCameraModal();
+    photoFileInput.click();
+  });
+
+  // =========================================================================
+  // KEEPSAKE PNG GENERATOR (1080x1350 or 1080x1640 with Day One Polaroid)
   // =========================================================================
   function wrapCanvasText(context, text, x, y, maxWidth, lineHeight) {
     const words = text.split(" ");
@@ -802,20 +1061,42 @@
     return currY;
   }
 
-  function downloadKeepsakePng() {
+  function loadImageAsync(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = src;
+    });
+  }
+
+  async function downloadKeepsakePng() {
     if (!currentRecord) return;
 
+    let photoImg = null;
+    if (currentRecord.photoDataUrl) {
+      try {
+        photoImg = await loadImageAsync(currentRecord.photoDataUrl);
+      } catch {
+        photoImg = null;
+      }
+    }
+
+    const hasPhoto = Boolean(photoImg);
+    const canvasW = 1080;
+    const canvasH = hasPhoto ? 1660 : 1350;
+
     const c = document.createElement("canvas");
-    c.width = 1080;
-    c.height = 1350;
+    c.width = canvasW;
+    c.height = canvasH;
     const g = c.getContext("2d");
 
     // Background gradient
-    const bg = g.createLinearGradient(0, 0, 1080, 1350);
+    const bg = g.createLinearGradient(0, 0, canvasW, canvasH);
     bg.addColorStop(0, "#FBF6F0");
     bg.addColorStop(1, "#EFE1D3");
     g.fillStyle = bg;
-    g.fillRect(0, 0, 1080, 1350);
+    g.fillRect(0, 0, canvasW, canvasH);
 
     // Inner stationery card
     g.save();
@@ -823,41 +1104,110 @@
     g.shadowBlur = 45;
     g.shadowOffsetY = 18;
     g.fillStyle = "#FFFDF9";
-    roundRect(g, 90, 110, 900, 1130, 32);
+    roundRect(g, 90, 95, 900, canvasH - 190, 32);
     g.fill();
     g.restore();
 
     // Gold hairline frame
     g.strokeStyle = "rgba(184, 139, 88, 0.4)";
     g.lineWidth = 2;
-    roundRect(g, 116, 136, 848, 1078, 22);
+    roundRect(g, 116, 121, 848, canvasH - 242, 22);
     g.stroke();
 
-    // Heart badge
-    g.fillStyle = "#F8E9EC";
-    g.beginPath();
-    g.arc(540, 260, 44, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = "#9E374A";
-    g.font = "36px Georgia, serif";
     g.textAlign = "center";
     g.textBaseline = "middle";
-    g.fillText("♥", 540, 263);
+
+    let cursorY = 235;
+    if (!hasPhoto) {
+      // Heart badge
+      g.fillStyle = "#F8E9EC";
+      g.beginPath();
+      g.arc(540, 245, 44, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = "#9E374A";
+      g.font = "36px Georgia, serif";
+      g.fillText("♥", 540, 248);
+      cursorY = 335;
+    } else {
+      cursorY = 188;
+    }
 
     // Top label
     g.fillStyle = "#9E374A";
     g.font = "600 22px sans-serif";
-    g.fillText("OFFICIALLY TOGETHER", 540, 345);
+    g.fillText("OFFICIALLY TOGETHER", 540, cursorY);
 
     // Couple Title
     g.fillStyle = "#2D1F24";
     g.font = "italic 600 54px Georgia, serif";
-    const lastLineY = wrapCanvasText(g, getCoupleLine(), 540, 418, 760, 64);
+    const lastLineY = wrapCanvasText(
+      g,
+      getCoupleLine(),
+      540,
+      cursorY + 72,
+      760,
+      64
+    );
 
-    // Date highlight box (positioned safely below single or wrapped couple name)
-    const boxY = Math.max(525, lastLineY + 58);
+    let afterHeaderY = Math.max(cursorY + 175, lastLineY + 52);
+
+    // Polaroid Photo Frame if photo captured
+    if (hasPhoto) {
+      const matW = 540;
+      const matH = 445;
+      const matX = (canvasW - matW) / 2;
+      const matY = afterHeaderY;
+
+      g.save();
+      g.translate(540, matY + matH / 2);
+      g.rotate(-0.018);
+      g.shadowColor = "rgba(45, 31, 36, 0.18)";
+      g.shadowBlur = 28;
+      g.shadowOffsetY = 12;
+      g.fillStyle = "#FFFFFF";
+      roundRect(g, -matW / 2, -matH / 2, matW, matH, 16);
+      g.fill();
+      g.restore();
+
+      g.save();
+      g.translate(540, matY + matH / 2);
+      g.rotate(-0.018);
+      g.strokeStyle = "rgba(184, 139, 88, 0.3)";
+      g.lineWidth = 2;
+      roundRect(g, -matW / 2, -matH / 2, matW, matH, 16);
+      g.stroke();
+
+      // Photo inside Polaroid mat
+      const imgX = -matW / 2 + 24;
+      const imgY = -matH / 2 + 24;
+      const imgW = matW - 48;
+      const imgH = 345;
+      g.beginPath();
+      roundRect(g, imgX, imgY, imgW, imgH, 8);
+      g.clip();
+      g.drawImage(photoImg, imgX, imgY, imgW, imgH);
+      g.restore();
+
+      // Polaroid caption
+      g.save();
+      g.translate(540, matY + matH / 2);
+      g.rotate(-0.018);
+      g.fillStyle = "#2D1F24";
+      g.font = "italic 30px Georgia, serif";
+      g.fillText(
+        `Day One · ${formatOfficialDate(new Date(currentRecord.acceptedAt))}`,
+        0,
+        matH / 2 - 36
+      );
+      g.restore();
+
+      afterHeaderY = matY + matH + 38;
+    }
+
+    // Date highlight box
+    const boxY = afterHeaderY;
     g.fillStyle = "#FAF0EA";
-    roundRect(g, 175, boxY, 730, 235, 22);
+    roundRect(g, 175, boxY, 730, 230, 22);
     g.fill();
     g.strokeStyle = "rgba(184, 139, 88, 0.35)";
     g.stroke();
@@ -865,18 +1215,18 @@
     const dateObj = new Date(currentRecord.acceptedAt);
     g.fillStyle = "#9E374A";
     g.font = "600 20px sans-serif";
-    g.fillText("OUR DAY ONE", 540, boxY + 55);
+    g.fillText("OUR DAY ONE", 540, boxY + 52);
 
     g.fillStyle = "#2D1F24";
-    g.font = "600 64px Georgia, serif";
-    g.fillText(formatOfficialDate(dateObj), 540, boxY + 130);
+    g.font = "600 62px Georgia, serif";
+    g.fillText(formatOfficialDate(dateObj), 540, boxY + 125);
 
     g.fillStyle = "#6F585F";
     g.font = "28px sans-serif";
     g.fillText(
       `${formatWeekdayTime(dateObj)} · Answered "${currentRecord.choice}"`,
       540,
-      boxY + 192
+      boxY + 186
     );
 
     // Quote from letter
@@ -886,7 +1236,7 @@
       g,
       "“Now that you’re on your own again, I don’t want to hide it anymore.”",
       540,
-      boxY + 338,
+      boxY + 322,
       700,
       48
     );
@@ -894,18 +1244,22 @@
     // First date wish if picked
     if (currentRecord.dateIdea) {
       g.fillStyle = "#F6EDE0";
-      roundRect(g, 240, boxY + 462, 600, 66, 33);
+      roundRect(g, 240, boxY + 432, 600, 64, 32);
       g.fill();
       g.fillStyle = "#7D2535";
       g.font = "600 26px sans-serif";
-      g.fillText(`First date wish: ${currentRecord.dateIdea}`, 540, boxY + 496);
+      g.fillText(`First date wish: ${currentRecord.dateIdea}`, 540, boxY + 465);
     }
 
     // Footer signature
     g.fillStyle = "#988087";
     g.font = "italic 32px Georgia, serif";
     const sender = (cfg.senderName || "").trim();
-    g.fillText(sender ? `Always, ${sender}` : "Always,", 540, 1172);
+    g.fillText(
+      sender ? `Always, ${sender}` : "Always,",
+      540,
+      canvasH - 175
+    );
 
     const link = document.createElement("a");
     link.download = "fourtyia-our-day-one.png";
