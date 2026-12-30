@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>For Fourtyia Arteuary</title>
+    <meta
+      name="description"
+      content="A quiet confession waiting to be opened."
+    />
+    <meta name="theme-color" content="#F7EFE6" />
+    <meta property="og:title" content="For Fourtyia Arteuary" />
+    <meta
+      property="og:description"
+      content="Tap to open a letter written just for you."
+    />
+    <meta property="og:type" content="website" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%239E374A'/%3E%3Cpath d='M32 47 C32 47 16 36.5 16 25.5 C16 20.5 20 16.5 24.8 16.5 C27.9 16.5 30.6 18.2 32 20.8 C33.4 18.2 36.1 16.5 39.2 16.5 C44 16.5 48 20.5 48 25.5 C48 36.5 32 47 32 47 Z' fill='%23FFFDF9'/%3E%3C/svg%3E"
+    />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&family=DM+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <!-- Ambient drifting embers / petals & celebration confetti -->
+    <canvas id="ambient-canvas" aria-hidden="true"></canvas>
+
+    <!-- Subtle paper vignette & grain overlay -->
+    <div class="paper-atmosphere" aria-hidden="true"></div>
+
+    <!-- Minimal top utility bar -->
+    <header class="topbar">
+      <div
+        class="story-progress"
+        id="story-progress"
+        aria-label="Reading progress"
+        hidden
+      >
+        <span class="progress-dot active" data-step="1"></span>
+        <span class="progress-dot" data-step="2"></span>
+        <span class="progress-dot" data-step="3"></span>
+        <span class="progress-dot" data-step="4"></span>
+      </div>
+
+      <button
+        type="button"
+        class="sound-toggle"
+        id="sound-toggle"
+        aria-label="Toggle gentle background chime"
+        aria-pressed="false"
+      >
+        <span class="sound-bars" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </span>
+        <span class="sound-label">Sound off</span>
+      </button>
+    </header>
+
+    <main class="stage">
+      <!-- SCREEN 1: WAX-SEALED ENVELOPE -->
+      <section
+        class="screen screen-envelope active"
+        id="screen-envelope"
+        aria-labelledby="envelope-recipient"
+      >
+        <div class="envelope-intro">
+          <p class="eyebrow" id="envelope-tag">A quiet confession</p>
+          <p class="intro-whisper">Something I’ve wanted to hand you for a while</p>
+        </div>
+
+        <div class="envelope-wrapper" id="envelope-wrapper">
+          <div class="envelope" id="envelope">
+            <!-- Back flap that opens in 3D -->
+            <div class="envelope-flap"></div>
+
+            <!-- Inner rising preview sheet -->
+            <div class="envelope-letter-peek" aria-hidden="true">
+              <span class="peek-line short"></span>
+              <span class="peek-line"></span>
+              <span class="peek-line medium"></span>
+            </div>
+
+            <!-- Front pocket body -->
+            <div class="envelope-body">
+              <div class="postage-stamp" aria-hidden="true">
+                <span class="stamp-heart">♥</span>
+                <span class="stamp-text">ALWAYS</span>
+              </div>
+
+              <div class="address-block">
+                <span class="address-label">For</span>
+                <h1 class="recipient-name" id="envelope-recipient">
+                  Fourtyia Arteuary
+                </h1>
+              </div>
+            </div>
+
+            <!-- Interactive Crimson Wax Seal -->
+            <button
+              type="button"
+              class="wax-seal-btn"
+              id="open-seal-btn"
+              aria-label="Break the wax seal to open the letter"
+            >
+              <span class="wax-seal-glow" aria-hidden="true"></span>
+              <span class="wax-seal-disc" aria-hidden="true">
+                <svg
+                  class="wax-seal-svg"
+                  viewBox="0 0 100 100"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M50 6 C57 5, 64 9, 71 10 C78 11, 86 17, 89 24 C92 31, 96 39, 94 47 C93 55, 95 64, 90 71 C85 78, 81 86, 73 89 C65 93, 57 96, 49 94 C41 93, 32 95, 25 90 C18 85, 11 80, 9 71 C7 63, 4 55, 6 47 C8 39, 7 30, 12 23 C17 16, 24 11, 32 9 C39 7, 44 7, 50 6 Z"
+                    fill="url(#waxGrad)"
+                  />
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="31"
+                    stroke="rgba(255, 224, 210, 0.38)"
+                    stroke-width="1.5"
+                  />
+                  <path
+                    d="M50 66.5 C50 66.5 32 54.8 32 42.5 C32 36.8 36.4 32.5 41.8 32.5 C45.4 32.5 48.5 34.5 50 37.3 C51.5 34.5 54.6 32.5 58.2 32.5 C63.6 32.5 68 36.8 68 42.5 C68 54.8 50 66.5 50 66.5 Z"
+                    fill="rgba(255, 232, 224, 0.9)"
+                  />
+                  <defs>
+                    <radialGradient
+                      id="waxGrad"
+                      cx="0"
+                      cy="0"
+                      r="1"
+                      gradientUnits="userSpaceOnUse"
+                      gradientTransform="translate(36 32) rotate(50) scale(68)"
+                    >
+                      <stop stop-color="#C95264" />
+                      <stop offset="0.55" stop-color="#9A2D40" />
+                      <stop offset="1" stop-color="#6A1928" />
+                    </radialGradient>
+                  </defs>
+                </svg>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <p class="tap-hint" id="envelope-hint">
+          <span class="tap-dot" aria-hidden="true"></span>
+          Tap the wax seal to open
+        </p>
+      </section>
+
+      <!-- SCREEN 2: INTERACTIVE UNFOLDING CONFESSION -->
+      <section
+        class="screen screen-letter"
+        id="screen-letter"
+        aria-label="Confession letter"
+        hidden
+      >
+        <article class="letter-sheet" id="letter-sheet">
+          <div class="letter-header">
+            <span class="letter-to-pill" id="letter-to-pill"
+              >To Fourtyia Arteuary</span
+            >
+            <span class="letter-chapter" id="letter-chapter">Chapter I</span>
+          </div>
+
+          <div class="letter-body">
+            <!-- Fold 1 -->
+            <div class="letter-beat visible" id="beat-1">
+              <p class="letter-salutation" id="text-greeting">Hey,</p>
+              <p class="letter-paragraph" id="text-part1">
+                We’ve been friends for so long, and somewhere along the way, I
+                fell for you.
+              </p>
+            </div>
+
+            <!-- Interactive Fold 1 -> 2: Ribbon Slider -->
+            <div class="beat-interaction" id="interact-1">
+              <p class="interaction-caption">
+                Slide the ribbon to unfold the next part
+              </p>
+              <div class="ribbon-slider" id="ribbon-slider">
+                <div class="ribbon-track-fill" id="ribbon-fill"></div>
+                <span class="ribbon-label" id="ribbon-label"
+                  >Slide to keep reading →</span
+                >
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value="0"
+                  class="ribbon-input"
+                  id="ribbon-input"
+                  aria-label="Slide to reveal the next part of the letter"
+                />
+              </div>
+              <button
+                type="button"
+                class="fallback-tap-link"
+                id="tap-step-1"
+              >
+                or tap here to unfold
+              </button>
+            </div>
+
+            <!-- Fold 2 -->
+            <div class="letter-beat" id="beat-2" hidden>
+              <p class="letter-paragraph" id="text-part2">
+                Honestly, it hurt seeing you with someone else, so I kept quiet
+                and just wished you well.
+              </p>
+            </div>
+
+            <!-- Interactive Fold 2 -> 3: Hold to clear the silence -->
+            <div class="beat-interaction" id="interact-2" hidden>
+              <p class="interaction-caption">
+                What I stayed silent about for so long
+              </p>
+              <button
+                type="button"
+                class="hold-heart-btn"
+                id="hold-silence-btn"
+              >
+                <svg
+                  class="hold-ring"
+                  viewBox="0 0 64 64"
+                  aria-hidden="true"
+                >
+                  <circle class="hold-ring-bg" cx="32" cy="32" r="27" />
+                  <circle
+                    class="hold-ring-progress"
+                    id="hold-ring-progress"
+                    cx="32"
+                    cy="32"
+                    r="27"
+                  />
+                </svg>
+                <span class="hold-heart-icon" aria-hidden="true">♡</span>
+                <span class="hold-btn-text" id="hold-btn-text"
+                  >Press &amp; hold to read on</span
+                >
+              </button>
+            </div>
+
+            <!-- Fold 3 -->
+            <div class="letter-beat" id="beat-3" hidden>
+              <p class="letter-paragraph" id="text-part3">
+                Now that you’re on your own again, I don’t want to hide it
+                anymore.
+              </p>
+            </div>
+
+            <!-- Interactive Fold 3 -> 4: Tap to reveal the question -->
+            <div class="beat-interaction" id="interact-3" hidden>
+              <button
+                type="button"
+                class="reveal-question-btn"
+                id="reveal-question-btn"
+              >
+                <span class="sparkle-icon" aria-hidden="true">✦</span>
+                <span>Tap to read what I’ve been meaning to ask</span>
+              </button>
+            </div>
+
+            <!-- Fold 4: The Question & Signature -->
+            <div class="letter-beat letter-finale" id="beat-4" hidden>
+              <div class="question-frame">
+                <span class="question-ornament" aria-hidden="true">✦</span>
+                <h2 class="the-question" id="text-question">
+                  Will you be my girlfriend?
+                </h2>
+              </div>
+
+              <div class="signature-block">
+                <p class="letter-closing" id="text-closing">Always,</p>
+                <p class="letter-sender" id="text-sender"></p>
+              </div>
+
+              <div class="choice-zone">
+                <p class="choice-whisper" id="choice-whisper">
+                  Take your time, Fourtyia. No rush at all.
+                </p>
+                <div class="choice-buttons">
+                  <button
+                    type="button"
+                    class="answer-btn answer-btn-yes"
+                    id="btn-yes"
+                    data-choice="Yes"
+                  >
+                    <span class="btn-main-text">Yes</span>
+                    <span class="btn-sub-heart" aria-hidden="true">♥</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="answer-btn answer-btn-sure"
+                    id="btn-sure"
+                    data-choice="Sure"
+                  >
+                    <span class="btn-main-text">Sure</span>
+                    <span class="btn-sub-heart" aria-hidden="true">✦</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- SCREEN 3: OFFICIAL DATE CELEBRATION & KEEPSAKE -->
+      <section
+        class="screen screen-celebration"
+        id="screen-celebration"
+        aria-label="Our Day One celebration"
+        hidden
+      >
+        <div class="celebration-header">
+          <span class="official-badge">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            Officially Together
+          </span>
+          <h2 class="celebration-title">Our Day One</h2>
+          <p class="celebration-subtitle" id="celebration-answer-note">
+            You said Yes — and made today unforgettable.
+          </p>
+        </div>
+
+        <!-- Digital Keepsake Card -->
+        <article class="keepsake-card" id="keepsake-card">
+          <div class="keepsake-ribbon" aria-hidden="true">♥</div>
+          <p class="keepsake-couple" id="keepsake-couple">
+            Fourtyia Arteuary &amp; [Namamu]
+          </p>
+
+          <div class="keepsake-date-box">
+            <span class="keepsake-date-label">Together Since</span>
+            <p class="keepsake-date" id="official-date-text">
+              December 30, 2026
+            </p>
+            <p class="keepsake-time" id="official-time-text">
+              Wednesday · 13:18
+            </p>
+          </div>
+
+          <div class="live-counter" aria-label="Time together">
+            <div class="counter-cell">
+              <span class="counter-value" id="cnt-days">0</span>
+              <span class="counter-unit">days</span>
+            </div>
+            <span class="counter-sep" aria-hidden="true">:</span>
+            <div class="counter-cell">
+              <span class="counter-value" id="cnt-hours">00</span>
+              <span class="counter-unit">hrs</span>
+            </div>
+            <span class="counter-sep" aria-hidden="true">:</span>
+            <div class="counter-cell">
+              <span class="counter-value" id="cnt-mins">00</span>
+              <span class="counter-unit">min</span>
+            </div>
+            <span class="counter-sep" aria-hidden="true">:</span>
+            <div class="counter-cell">
+              <span class="counter-value" id="cnt-secs">00</span>
+              <span class="counter-unit">sec</span>
+            </div>
+          </div>
+
+          <p class="keepsake-selected-date" id="keepsake-selected-date" hidden>
+            First date wish: <strong id="keepsake-date-idea-label"></strong>
+          </p>
+        </article>
+
+        <!-- Interactive First Date Picker -->
+        <div class="first-date-picker">
+          <p class="picker-title">Pick our first official date:</p>
+          <div class="date-chips" id="date-chips"></div>
+        </div>
+
+        <!-- Keepsake Actions -->
+        <div class="celebration-actions">
+          <button
+            type="button"
+            class="action-btn action-primary"
+            id="download-card-btn"
+          >
+            Save Keepsake Card (PNG)
+          </button>
+
+          <a
+            href="#"
+            class="action-btn action-whatsapp"
+            id="whatsapp-btn"
+            target="_blank"
+            rel="noopener noreferrer"
+            hidden
+          >
+            Send my answer on WhatsApp ♥
+          </a>
+
+          <button
+            type="button"
+            class="action-btn action-secondary"
+            id="copy-reply-btn"
+          >
+            Copy our official date
+          </button>
+        </div>
+
+        <!-- Secret P.S. Note -->
+        <div class="ps-drawer">
+          <button
+            type="button"
+            class="ps-toggle-btn"
+            id="ps-toggle-btn"
+            aria-expanded="false"
+          >
+            <span>P.S. — Tap for one last note</span>
+            <span class="ps-chevron" aria-hidden="true">↓</span>
+          </button>
+          <div class="ps-content" id="ps-content" hidden>
+            <p id="ps-note-text"></p>
+          </div>
+        </div>
+
+        <footer class="celebration-footer">
+          <button type="button" class="text-link-btn" id="reread-btn">
+            Read the letter again
+          </button>
+          <span class="footer-dot" aria-hidden="true">·</span>
+          <button
+            type="button"
+            class="text-link-btn subtle-reset"
+            id="reset-demo-btn"
+            title="For previewing/testing before sharing"
+          >
+            Reset preview
+          </button>
+        </footer>
+      </section>
+    </main>
+
+    <!-- Toast feedback banner -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="config.js"></script>
+    <script src="script.js"></script>
+  </body>
+</html>
