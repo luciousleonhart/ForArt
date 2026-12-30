@@ -202,13 +202,29 @@
   };
 
   // =========================================================================
-  // AMBIENT PARTICLES & CONFETTI CANVAS
+  // AMBIENT PETALS, HEARTS, SPARKLES, SHOCKWAVES & CONFETTI CANVAS
   // =========================================================================
   const canvas = document.getElementById("ambient-canvas");
   const ctx2d = canvas.getContext("2d");
+  const celebratesBurstBtn = document.getElementById("celebrate-burst-btn");
+  const reducedMotion =
+    window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const particles = [];
   const confetti = [];
+  const shockwaves = [];
+  let ambientShowerTimer = null;
   let animFrameId = null;
+
+  const ROMANTIC_PALETTE = [
+    "#E0577C",
+    "#FF8E72",
+    "#F2C96B",
+    "#B388EB",
+    "#FFB3C6",
+    "#C23557",
+    "#FFFDF9",
+  ];
 
   function resizeCanvas() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -219,45 +235,130 @@
 
   function initAmbientMotes() {
     particles.length = 0;
-    const count = window.innerWidth < 600 ? 18 : 28;
+    const isMobile = window.innerWidth < 600;
+    const count = reducedMotion ? 10 : isMobile ? 32 : 48;
+    const types = ["petal", "petal", "heart", "sparkle"];
+    const colors = [
+      "rgba(244, 130, 160, ",
+      "rgba(255, 178, 135, ",
+      "rgba(198, 152, 245, ",
+      "rgba(235, 185, 88, ",
+      "rgba(218, 72, 112, ",
+    ];
+
     for (let i = 0; i < count; i++) {
+      const kind = types[i % types.length];
       particles.push({
+        kind,
         x: Math.random() * window.innerWidth,
         y: Math.random() * window.innerHeight,
-        r: 1.5 + Math.random() * 2.5,
-        vy: -0.15 - Math.random() * 0.3,
-        vx: (Math.random() - 0.5) * 0.25,
-        alpha: 0.14 + Math.random() * 0.24,
-        hue: Math.random() > 0.45 ? "184, 139, 88" : "158, 55, 74",
+        size:
+          kind === "petal"
+            ? 5.5 + Math.random() * 5.5
+            : kind === "heart"
+            ? 5 + Math.random() * 5
+            : 3.5 + Math.random() * 4,
+        vy:
+          kind === "petal"
+            ? 0.35 + Math.random() * 0.55
+            : kind === "heart"
+            ? -0.25 - Math.random() * 0.45
+            : -0.08 - Math.random() * 0.16,
+        vx: (Math.random() - 0.5) * 0.35,
+        swayPhase: Math.random() * Math.PI * 2,
+        swaySpeed: 0.012 + Math.random() * 0.018,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.025,
+        alpha: 0.25 + Math.random() * 0.4,
+        colorBase: colors[i % colors.length],
       });
     }
   }
 
+  function addShockwave(x, y, color) {
+    if (reducedMotion) return;
+    shockwaves.push({
+      x,
+      y,
+      r: 12,
+      maxR: Math.min(window.innerWidth, 420) * 0.52,
+      alpha: 0.65,
+      color: color || "rgba(224, 87, 124, ",
+    });
+  }
+
   function burstParticles(originX, originY, amount, isCelebration) {
-    const palette = ["#9E374A", "#C95264", "#D4A373", "#E8B4BC", "#FFFDF9"];
+    if (reducedMotion) return;
+    const kinds = isCelebration
+      ? ["heart", "petal", "sparkle", "ribbon"]
+      : ["heart", "sparkle", "petal"];
     for (let i = 0; i < amount; i++) {
       const angle = isCelebration
-        ? -Math.PI / 2 + (Math.random() - 0.5) * 2.2
+        ? -Math.PI / 2 + (Math.random() - 0.5) * 2.35
         : Math.random() * Math.PI * 2;
       const speed = isCelebration
-        ? 3.5 + Math.random() * 7.5
-        : 1.2 + Math.random() * 3.8;
+        ? 3.8 + Math.random() * 8.5
+        : 1.4 + Math.random() * 4.4;
+      const kind = kinds[Math.floor(Math.random() * kinds.length)];
       confetti.push({
+        kind,
         x: originX,
         y: originY,
         vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - (isCelebration ? 1.5 : 0),
-        gravity: isCelebration ? 0.11 : 0.03,
-        drag: 0.985,
-        size: isCelebration ? 5 + Math.random() * 5 : 2.5 + Math.random() * 3,
-        color: palette[Math.floor(Math.random() * palette.length)],
+        vy: Math.sin(angle) * speed - (isCelebration ? 1.8 : 0.6),
+        gravity:
+          kind === "sparkle"
+            ? 0.035
+            : isCelebration
+            ? 0.1
+            : 0.04,
+        drag: 0.982,
+        size: isCelebration ? 6 + Math.random() * 6 : 3.5 + Math.random() * 4,
+        color:
+          ROMANTIC_PALETTE[Math.floor(Math.random() * ROMANTIC_PALETTE.length)],
         alpha: 1,
-        decay: isCelebration ? 0.0085 : 0.02,
-        isHeart: isCelebration && Math.random() > 0.55,
+        decay: isCelebration ? 0.0072 : 0.017,
         rot: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 0.15,
+        vRot: (Math.random() - 0.5) * 0.18,
       });
     }
+  }
+
+  function drawPetal(x, y, size, rot, color, alpha) {
+    ctx2d.save();
+    ctx2d.translate(x, y);
+    ctx2d.rotate(rot);
+    ctx2d.globalAlpha = Math.max(0, alpha);
+    ctx2d.fillStyle = color;
+    ctx2d.beginPath();
+    ctx2d.moveTo(0, -size);
+    ctx2d.bezierCurveTo(size * 0.9, -size * 0.4, size * 0.75, size * 0.9, 0, size);
+    ctx2d.bezierCurveTo(-size * 0.75, size * 0.9, -size * 0.9, -size * 0.4, 0, -size);
+    ctx2d.fill();
+    ctx2d.restore();
+  }
+
+  function drawSparkle(x, y, size, rot, color, alpha) {
+    ctx2d.save();
+    ctx2d.translate(x, y);
+    ctx2d.rotate(rot);
+    ctx2d.globalAlpha = Math.max(0, alpha);
+    ctx2d.fillStyle = color;
+    ctx2d.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      const b = a + Math.PI / 4;
+      const ox = Math.cos(a) * size;
+      const oy = Math.sin(a) * size;
+      const ix = Math.cos(b) * (size * 0.28);
+      const iy = Math.sin(b) * (size * 0.28);
+      if (i === 0) ctx2d.moveTo(ox, oy);
+      else ctx2d.lineTo(ox, oy);
+      ctx2d.lineTo(ix, iy);
+    }
+    ctx2d.closePath();
+    ctx2d.fill();
+    ctx2d.restore();
   }
 
   function drawMiniHeart(x, y, size, rot, color, alpha) {
@@ -267,7 +368,7 @@
     ctx2d.globalAlpha = Math.max(0, alpha);
     ctx2d.fillStyle = color;
     ctx2d.beginPath();
-    const s = size * 0.6;
+    const s = size * 0.62;
     ctx2d.moveTo(0, s * 0.35);
     ctx2d.bezierCurveTo(-s, -s * 0.4, -s * 1.1, s * 0.7, 0, s * 1.25);
     ctx2d.bezierCurveTo(s * 1.1, s * 0.7, s, -s * 0.4, 0, s * 0.35);
@@ -278,20 +379,56 @@
   function renderCanvas() {
     ctx2d.clearRect(0, 0, window.innerWidth, window.innerHeight);
 
+    // 1. Ambient drifting petals, rising hearts & twinkling sparkles
     for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
-      p.x += p.vx;
+      p.swayPhase += p.swaySpeed;
+      p.x += p.vx + Math.sin(p.swayPhase) * 0.45;
       p.y += p.vy;
-      if (p.y < -12) p.y = window.innerHeight + 12;
-      if (p.x < -12) p.x = window.innerWidth + 12;
-      if (p.x > window.innerWidth + 12) p.x = -12;
+      p.rot += p.vRot;
 
-      ctx2d.beginPath();
-      ctx2d.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx2d.fillStyle = `rgba(${p.hue}, ${p.alpha})`;
-      ctx2d.fill();
+      if (p.vy > 0 && p.y > window.innerHeight + 20) {
+        p.y = -20;
+        p.x = Math.random() * window.innerWidth;
+      } else if (p.vy < 0 && p.y < -20) {
+        p.y = window.innerHeight + 20;
+        p.x = Math.random() * window.innerWidth;
+      }
+      if (p.x < -20) p.x = window.innerWidth + 20;
+      if (p.x > window.innerWidth + 20) p.x = -20;
+
+      const twinkle =
+        p.kind === "sparkle"
+          ? p.alpha * (0.45 + 0.55 * Math.sin(p.swayPhase * 2.2))
+          : p.alpha;
+      const color = `${p.colorBase}1)`;
+
+      if (p.kind === "petal") {
+        drawPetal(p.x, p.y, p.size, p.rot, color, twinkle);
+      } else if (p.kind === "heart") {
+        drawMiniHeart(p.x, p.y, p.size, Math.sin(p.swayPhase) * 0.25, color, twinkle);
+      } else {
+        drawSparkle(p.x, p.y, p.size, p.rot, color, twinkle);
+      }
     }
 
+    // 2. Expanding shockwave rings
+    for (let i = shockwaves.length - 1; i >= 0; i--) {
+      const s = shockwaves[i];
+      s.r += 7.5;
+      s.alpha *= 0.93;
+      if (s.alpha < 0.02 || s.r > s.maxR) {
+        shockwaves.splice(i, 1);
+        continue;
+      }
+      ctx2d.beginPath();
+      ctx2d.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx2d.strokeStyle = `${s.color}${s.alpha})`;
+      ctx2d.lineWidth = 3;
+      ctx2d.stroke();
+    }
+
+    // 3. Burst confetti, petals, hearts & sparkles
     for (let i = confetti.length - 1; i >= 0; i--) {
       const c = confetti[i];
       c.vx *= c.drag;
@@ -306,21 +443,42 @@
         continue;
       }
 
-      if (c.isHeart) {
+      if (c.kind === "heart") {
         drawMiniHeart(c.x, c.y, c.size, c.rot, c.color, c.alpha);
+      } else if (c.kind === "petal") {
+        drawPetal(c.x, c.y, c.size * 0.9, c.rot, c.color, c.alpha);
+      } else if (c.kind === "sparkle") {
+        drawSparkle(c.x, c.y, c.size * 0.85, c.rot, c.color, c.alpha);
       } else {
         ctx2d.save();
         ctx2d.translate(c.x, c.y);
         ctx2d.rotate(c.rot);
         ctx2d.globalAlpha = Math.max(0, c.alpha);
         ctx2d.fillStyle = c.color;
-        ctx2d.fillRect(-c.size / 2, -c.size / 3, c.size, c.size * 0.65);
+        ctx2d.fillRect(-c.size / 2, -c.size / 3, c.size, c.size * 0.55);
         ctx2d.restore();
       }
     }
 
     animFrameId = requestAnimationFrame(renderCanvas);
   }
+
+  function startCelebrationShower() {
+    if (reducedMotion || ambientShowerTimer) return;
+    ambientShowerTimer = window.setInterval(() => {
+      if (screens.celebration.hidden) return;
+      const sideX = Math.random() > 0.5 ? window.innerWidth * 0.14 : window.innerWidth * 0.86;
+      burstParticles(sideX, window.innerHeight * 0.18, 12, true);
+    }, 3800);
+  }
+
+  // Gentle tap-anywhere pastel sparkle burst
+  document.addEventListener("pointerdown", (e) => {
+    if (reducedMotion) return;
+    if (!cameraModal.hidden) return;
+    if (e.target.closest("input, textarea, select")) return;
+    burstParticles(e.clientX, e.clientY, 6, false);
+  });
 
   // =========================================================================
   // HELPERS & STATE STORAGE
@@ -477,12 +635,11 @@
     envelopeHint.style.opacity = "0";
 
     const rect = openSealBtn.getBoundingClientRect();
-    burstParticles(
-      rect.left + rect.width / 2,
-      rect.top + rect.height / 2,
-      26,
-      false
-    );
+    const ox = rect.left + rect.width / 2;
+    const oy = rect.top + rect.height / 2;
+    addShockwave(ox, oy, "rgba(224, 87, 124, ");
+    setTimeout(() => addShockwave(ox, oy, "rgba(207, 147, 62, "), 140);
+    burstParticles(ox, oy, 48, true);
     soundEngine.playChord([293.66, 369.99, 440.0, 587.33], 0.08, 0.028);
 
     setTimeout(() => {
@@ -563,12 +720,21 @@
 
     holdSilenceBtn.classList.add("holding");
     holdStart = performance.now();
+    let lastSpark = 0;
 
     function tick(now) {
       const elapsed = now - holdStart;
       const ratio = elapsed / HOLD_DURATION;
       setHoldProgress(ratio);
+      if (now - lastSpark > 140) {
+        lastSpark = now;
+        const r = holdSilenceBtn.getBoundingClientRect();
+        burstParticles(r.left + 32, r.top + r.height / 2, 3, false);
+      }
       if (ratio >= 1) {
+        const r = holdSilenceBtn.getBoundingClientRect();
+        addShockwave(r.left + r.width / 2, r.top + r.height / 2, "rgba(179, 136, 235, ");
+        burstParticles(r.left + r.width / 2, r.top + r.height / 2, 18, false);
         revealBeat3();
       } else {
         holdRaf = requestAnimationFrame(tick);
@@ -611,6 +777,13 @@
     beat4.hidden = false;
     requestAnimationFrame(() => beat4.classList.add("visible"));
     updateProgress(4);
+    const qr = beat4.getBoundingClientRect();
+    addShockwave(
+      window.innerWidth / 2,
+      Math.max(180, Math.min(window.innerHeight - 160, qr.top + 80)),
+      "rgba(242, 201, 107, "
+    );
+    burstParticles(window.innerWidth / 2, window.innerHeight * 0.55, 26, true);
     soundEngine.playChord([261.63, 329.63, 392.0, 523.25], 0.1, 0.025);
     setTimeout(() => {
       beat4.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -634,10 +807,17 @@
     const mins = Math.floor((totalSec % 3600) / 60);
     const secs = totalSec % 60;
 
+    const prevSec = cntSecs.textContent;
+    const nextSec = String(secs).padStart(2, "0");
     cntDays.textContent = String(days);
     cntHours.textContent = String(hours).padStart(2, "0");
     cntMins.textContent = String(mins).padStart(2, "0");
-    cntSecs.textContent = String(secs).padStart(2, "0");
+    cntSecs.textContent = nextSec;
+    if (prevSec !== nextSec && !reducedMotion) {
+      cntSecs.classList.remove("tick-pop");
+      void cntSecs.offsetWidth;
+      cntSecs.classList.add("tick-pop");
+    }
   }
 
   function updateShareLinks(record) {
@@ -670,6 +850,13 @@
     saveState(currentRecord);
     renderDateIdeaSelection(currentRecord.dateIdea);
     updateShareLinks(currentRecord);
+    if (currentRecord.dateIdea) {
+      const activeChip = dateChipsContainer.querySelector(".date-chip.selected");
+      if (activeChip) {
+        const r = activeChip.getBoundingClientRect();
+        burstParticles(r.left + r.width / 2, r.top + r.height / 2, 16, true);
+      }
+    }
   }
 
   function renderDateIdeaSelection(selectedIdea) {
@@ -706,15 +893,34 @@
     );
 
     showScreen("celebration");
+    startCelebrationShower();
 
     if (shouldBurst) {
       soundEngine.playCelebration();
       const cx = window.innerWidth / 2;
-      const cy = window.innerHeight * 0.45;
-      burstParticles(cx, cy, 75, true);
-      setTimeout(() => burstParticles(cx * 0.55, cy * 0.85, 45, true), 260);
-      setTimeout(() => burstParticles(cx * 1.45, cy * 0.85, 45, true), 460);
+      const cy = window.innerHeight * 0.42;
+      addShockwave(cx, cy, "rgba(224, 87, 124, ");
+      burstParticles(cx, cy, 85, true);
+      setTimeout(() => {
+        addShockwave(cx * 0.5, cy * 0.85, "rgba(242, 201, 107, ");
+        burstParticles(cx * 0.48, cy * 0.82, 50, true);
+      }, 240);
+      setTimeout(() => {
+        addShockwave(cx * 1.5, cy * 0.85, "rgba(179, 136, 235, ");
+        burstParticles(cx * 1.52, cy * 0.82, 50, true);
+      }, 480);
     }
+  }
+
+  if (celebratesBurstBtn) {
+    celebratesBurstBtn.addEventListener("click", () => {
+      const r = celebratesBurstBtn.getBoundingClientRect();
+      const ox = r.left + r.width / 2;
+      const oy = r.top + r.height / 2;
+      addShockwave(ox, oy, "rgba(224, 87, 124, ");
+      burstParticles(ox, oy, 48, true);
+      soundEngine.playNote(587.33, 0, 1.0, 0.024);
+    });
   }
 
   function handleAnswer(choice) {
