@@ -11,7 +11,7 @@
       name="description"
       content="A quiet confession waiting to be opened."
     />
-    <meta name="theme-color" content="#F7EFE6" />
+    <meta name="theme-color" content="#FCE4EC" />
     <meta property="og:title" content="For Fourtyia Arteuary" />
     <meta
       property="og:description"
@@ -33,7 +33,15 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <!-- Ambient drifting embers / petals & celebration confetti -->
+    <!-- Dreamy animated aurora color blobs -->
+    <div class="aurora-layer" aria-hidden="true">
+      <span class="bg-orb orb-rose"></span>
+      <span class="bg-orb orb-peach"></span>
+      <span class="bg-orb orb-lavender"></span>
+      <span class="bg-orb orb-gold"></span>
+    </div>
+
+    <!-- Ambient drifting petals, hearts, sparkles & celebration confetti -->
     <canvas id="ambient-canvas" aria-hidden="true"></canvas>
 
     <!-- Subtle paper vignette & grain overlay -->
@@ -80,6 +88,13 @@
         </div>
 
         <div class="envelope-wrapper" id="envelope-wrapper">
+          <!-- Floating sparkles & hearts around envelope -->
+          <span class="float-ornament orn-1" aria-hidden="true">✦</span>
+          <span class="float-ornament orn-2" aria-hidden="true">♥</span>
+          <span class="float-ornament orn-3" aria-hidden="true">✧</span>
+          <span class="float-ornament orn-4" aria-hidden="true">❀</span>
+          <span class="float-ornament orn-5" aria-hidden="true">♥</span>
+
           <div class="envelope" id="envelope">
             <!-- Back flap that opens in 3D -->
             <div class="envelope-flap"></div>
@@ -113,6 +128,8 @@
               id="open-seal-btn"
               aria-label="Break the wax seal to open the letter"
             >
+              <span class="seal-ripple" aria-hidden="true"></span>
+              <span class="seal-ripple delay" aria-hidden="true"></span>
               <span class="wax-seal-glow" aria-hidden="true"></span>
               <span class="wax-seal-disc" aria-hidden="true">
                 <svg
@@ -278,7 +295,7 @@
             <!-- Fold 4: The Question & Signature -->
             <div class="letter-beat letter-finale" id="beat-4" hidden>
               <div class="question-frame">
-                <span class="question-ornament" aria-hidden="true">✦</span>
+                <span class="question-ornament" aria-hidden="true">✦ ♥ ✦</span>
                 <h2 class="the-question" id="text-question">
                   Will you be my girlfriend?
                 </h2>
@@ -339,7 +356,15 @@
 
         <!-- Digital Keepsake Card -->
         <article class="keepsake-card" id="keepsake-card">
-          <div class="keepsake-ribbon" aria-hidden="true">♥</div>
+          <button
+            type="button"
+            class="keepsake-ribbon"
+            id="celebrate-burst-btn"
+            aria-label="Tap for extra confetti"
+            title="Tap for confetti!"
+          >
+            ♥
+          </button>
           <p class="keepsake-couple" id="keepsake-couple">
             Fourtyia Arteuary &amp; [Namamu]
           </p>
