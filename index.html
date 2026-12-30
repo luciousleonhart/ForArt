@@ -344,6 +344,94 @@
             Fourtyia Arteuary &amp; [Namamu]
           </p>
 
+          <!-- Polaroid Photo Booth Slot -->
+          <div class="polaroid-slot" id="polaroid-slot">
+            <div class="polaroid-empty" id="polaroid-empty">
+              <div class="polaroid-camera-icon" aria-hidden="true">
+                <svg
+                  width="28"
+                  height="28"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path
+                    d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
+                  />
+                  <circle cx="12" cy="13" r="4" />
+                </svg>
+              </div>
+              <p class="polaroid-prompt" id="polaroid-prompt">
+                Capture our Day One moment
+              </p>
+              <p class="polaroid-hint">
+                Snap a selfie or pick a photo to seal on today’s date
+              </p>
+              <div class="polaroid-trigger-row">
+                <button
+                  type="button"
+                  class="photo-trigger-btn primary"
+                  id="open-camera-btn"
+                >
+                  Take a photo
+                </button>
+                <button
+                  type="button"
+                  class="photo-trigger-btn"
+                  id="choose-photo-btn"
+                >
+                  From gallery
+                </button>
+              </div>
+            </div>
+
+            <div class="polaroid-filled" id="polaroid-filled" hidden>
+              <div class="polaroid-frame">
+                <img
+                  id="day-one-photo-img"
+                  alt="Our Day One keepsake photo"
+                />
+                <p class="polaroid-caption" id="polaroid-caption">
+                  Day One ♥
+                </p>
+              </div>
+              <div class="polaroid-photo-actions">
+                <button
+                  type="button"
+                  class="photo-mini-btn"
+                  id="retake-photo-btn"
+                >
+                  Retake / Change
+                </button>
+                <button
+                  type="button"
+                  class="photo-mini-btn subtle"
+                  id="remove-photo-btn"
+                >
+                  Remove
+                </button>
+              </div>
+            </div>
+
+            <!-- Hidden file inputs (native camera fallback & gallery picker) -->
+            <input
+              type="file"
+              accept="image/*"
+              capture="user"
+              id="native-camera-input"
+              hidden
+            />
+            <input
+              type="file"
+              accept="image/*"
+              id="photo-file-input"
+              hidden
+            />
+          </div>
+
           <div class="keepsake-date-box">
             <span class="keepsake-date-label">Together Since</span>
             <p class="keepsake-date" id="official-date-text">
@@ -449,6 +537,81 @@
         </footer>
       </section>
     </main>
+
+    <!-- Live Polaroid Camera Modal -->
+    <div
+      class="camera-modal"
+      id="camera-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="camera-modal-title"
+      hidden
+    >
+      <div class="camera-dialog">
+        <div class="camera-dialog-head">
+          <h3 id="camera-modal-title">Our Day One Snap</h3>
+          <button
+            type="button"
+            class="camera-close-btn"
+            id="close-camera-btn"
+            aria-label="Close camera"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="camera-viewfinder">
+          <video
+            id="camera-video"
+            autoplay
+            playsinline
+            muted
+            class="mirrored"
+          ></video>
+          <div class="camera-flash" id="camera-flash" aria-hidden="true"></div>
+          <div
+            class="camera-countdown"
+            id="camera-countdown"
+            aria-hidden="true"
+          ></div>
+        </div>
+
+        <div class="camera-controls">
+          <button
+            type="button"
+            class="camera-side-btn"
+            id="flip-camera-btn"
+            title="Switch front or back camera"
+          >
+            Flip
+          </button>
+          <button
+            type="button"
+            class="camera-shutter-btn"
+            id="shutter-btn"
+            aria-label="Take photo"
+          >
+            <span class="shutter-inner"></span>
+          </button>
+          <button
+            type="button"
+            class="camera-side-btn"
+            id="timer-shutter-btn"
+            title="3-second timer shot"
+          >
+            3s
+          </button>
+        </div>
+
+        <button
+          type="button"
+          class="camera-fallback-link"
+          id="camera-native-fallback-btn"
+        >
+          Or open phone’s native camera / gallery
+        </button>
+      </div>
+    </div>
 
     <!-- Toast feedback banner -->
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
