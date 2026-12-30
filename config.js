@@ -52,6 +52,9 @@ window.CONFESSION_CONFIG = {
   psNote:
     "I meant every single word. Thank you for letting me finally say this out loud—and for making today my favorite date.",
 
+  // Ajakan ambil foto kenang-kenangan di kartu tanggal jadian
+  photoPrompt: "Capture our Day One moment",
+
   // Kunci penyimpanan lokal browser supaya tanggal jadian tersimpan di HP Fourtyia
   storageKey: "fourtyia_our_day_one_v1",
 };
