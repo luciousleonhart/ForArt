@@ -7,7 +7,7 @@ Website pengakuan perasaan (*confession*) yang interaktif, mobile-first (cocok d
 Cukup buka dan edit file **`config.js`**:
 1. **`senderName`**: Ganti `"[Namamu]"` dengan namamu atau inisialmu (tampil di bawah `"Always,"` dan di kartu tanggal jadian). Kosongkan `""` jika ingin berhenti di `"Always,"`.
 2. **`whatsappNumber`** *(opsional)*: Isi nomor WhatsApp format internasional tanpa `+` atau `0` di depan (contoh: `"6281234567890"`) supaya muncul tombol **"Send my answer on WhatsApp ♥"** di layar akhir. Jika dikosongkan, tombolnya otomatis disembunyikan.
-3. **`dateIdeas`** & **`psNote`**: Bebas diubah sesuai selera.
+3. **`dateIdeas`**, **`psNote`**, & **`photoPrompt`**: Bebas diubah sesuai selera (termasuk ajakan foto Polaroid setelah dia klik **Yes** / **Sure**).
 
 ## Cara Upload ke GitHub & Aktifkan GitHub Pages
 
