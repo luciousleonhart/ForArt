@@ -1,13 +1,22 @@
-# For Fourtyia Arteuary 💌
+# For Fourtyia Arteuary 🐸💌
 
-Website pengakuan perasaan (*confession*) yang interaktif, mobile-first (cocok dibuka lewat scan QR code di HP), dan siap di-host gratis di **GitHub Pages** tanpa perlu install atau build apa pun.
+Website pengakuan perasaan (*confession*) bertema **kartun katak (frog) hijau** yang penuh animasi, mobile-first (cocok dibuka lewat scan QR code di HP), lengkap dengan **Frog Photobox Studio** untuk membuat **fotostrip 9:16 portrait (`1080 × 1920` PNG)** yang bisa di-custom, dan siap di-host gratis di **GitHub Pages**.
+
+## Fitur Utama
+- **Amplop Katak Bersegel Interaktif**: Karakter katak berkedip & melompat, awan bergerak, gelembung & daun melayang, serta riak air saat diketuk.
+- **Surat Bertahap**: Geser slider, tahan tombol hati, dan ketuk akhir untuk memunculkan pertanyaan *"Will you be my girlfriend?"* dengan 2 tombol (`Yes` & `Sure`) yang mengunci tanggal jadian resmi + *live counter*.
+- **Frog Photobox Studio (9:16 Portrait)**:
+  - Pilihan layout: **`3 Strip`**, **`4 Strip`**, dan **`2×2 Grid`**.
+  - Tiap kotak foto bisa diisi lewat **kamera langsung** (dengan mode **`Auto-Shoot`**, timer 3 detik, flip kamera, & overlay `Frog Ears / Blush Hearts / Lily Glow`), atau **pilih dari galeri**, plus tukar posisi foto (`Swap`) dan hapus.
+  - Kustomisasi penuh: **5 tema frame** (`Matcha`, `Lily Pond`, `Picnic`, `Butter`, `Berry Frog`), **5 filter foto**, **4 paket stiker**, **teks judul & caption bebas**, serta toggle tanggal & *first date wish*.
+  - Download hasil PNG presisi **`1080 × 1920` px (rasio 9:16)**.
 
 ## Cara Edit Sebelum Upload
 
 Cukup buka dan edit file **`config.js`**:
-1. **`senderName`**: Ganti `"[Namamu]"` dengan namamu atau inisialmu (tampil di bawah `"Always,"` dan di kartu tanggal jadian). Kosongkan `""` jika ingin berhenti di `"Always,"`.
-2. **`whatsappNumber`** *(opsional)*: Isi nomor WhatsApp format internasional tanpa `+` atau `0` di depan (contoh: `"6281234567890"`) supaya muncul tombol **"Send my answer on WhatsApp ♥"** di layar akhir. Jika dikosongkan, tombolnya otomatis disembunyikan.
-3. **`dateIdeas`**, **`psNote`**, & **`photoPrompt`**: Bebas diubah sesuai selera (termasuk ajakan foto Polaroid setelah dia klik **Yes** / **Sure**).
+1. **`senderName`**: Saat ini berisi `"Dear Putra"` (ubah jika perlu).
+2. **`whatsappNumber`** *(opsional)*: Isi nomor WhatsApp format internasional tanpa `+` atau `0` di depan (contoh: `"6281234567890"`) supaya muncul tombol **"Send my answer on WhatsApp ♥"** di layar akhir.
+3. **`dateIdeas`**, **`psNote`**, & **`photoboxDefaults`**: Bebas disesuaikan.
 
 ## Cara Upload ke GitHub & Aktifkan GitHub Pages
 
