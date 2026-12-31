@@ -19,7 +19,7 @@ window.CONFESSION_CONFIG = {
   whatsappNumber: "",
 
   // Label kecil di pojok prangko amplop
-  envelopeTag: "A quiet confession",
+  envelopeTag: "A ribbit confession",
 
   // Isi surat (sudah sesuai persis dengan teks yang kamu berikan)
   letter: {
@@ -52,9 +52,17 @@ window.CONFESSION_CONFIG = {
   psNote:
     "I meant every single word. Thank you for letting me finally say this out loud—and for making today my favorite date.",
 
-  // Ajakan ambil foto kenang-kenangan di kartu tanggal jadian
-  photoPrompt: "Capture our Day One moment",
+  // Pengaturan Frog Photobox (hasil fotostrip 9:16 portrait: 1080 x 1920 px)
+  photoPrompt: "Frog Photobox · Our Day One Strip",
+  photoboxDefaults: {
+    layout: "strip3", // Pilihan: "strip3" (3 foto), "strip4" (4 foto), "grid4" (2x2 grid)
+    theme: "matcha", // Pilihan: "matcha", "pond", "gingham", "cream", "berry"
+    filter: "normal", // Pilihan: "normal", "film", "mint", "warm", "bw"
+    stickers: "frogs", // Pilihan: "frogs", "pond", "hearts", "minimal"
+    showDate: true,
+    showDateIdea: true,
+  },
 
-  // Kunci penyimpanan lokal browser supaya tanggal jadian tersimpan di HP Fourtyia
-  storageKey: "fourtyia_our_day_one_v1",
+  // Kunci penyimpanan lokal browser supaya tanggal jadian & fotostrip tersimpan di HP Fourtyia
+  storageKey: "fourtyia_our_day_one_v2",
 };
