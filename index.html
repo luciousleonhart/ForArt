@@ -9,42 +9,47 @@
     <title>For Fourtyia Arteuary</title>
     <meta
       name="description"
-      content="A quiet confession waiting to be opened."
+      content="A cute frog confession letter and 9:16 photobox just for Fourtyia Arteuary."
     />
-    <meta name="theme-color" content="#FCE4EC" />
+    <meta name="theme-color" content="#D7F3CC" />
     <meta property="og:title" content="For Fourtyia Arteuary" />
     <meta
       property="og:description"
-      content="Tap to open a letter written just for you."
+      content="Tap the frog seal to open a little letter written just for you."
     />
     <meta property="og:type" content="website" />
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%239E374A'/%3E%3Cpath d='M32 47 C32 47 16 36.5 16 25.5 C16 20.5 20 16.5 24.8 16.5 C27.9 16.5 30.6 18.2 32 20.8 C33.4 18.2 36.1 16.5 39.2 16.5 C44 16.5 48 20.5 48 25.5 C48 36.5 32 47 32 47 Z' fill='%23FFFDF9'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='20' cy='21' r='9' fill='%2354B86F' stroke='%23254530' stroke-width='3'/%3E%3Ccircle cx='44' cy='21' r='9' fill='%2354B86F' stroke='%23254530' stroke-width='3'/%3E%3Cellipse cx='32' cy='38' rx='24' ry='18' fill='%236CCB7F' stroke='%23254530' stroke-width='3'/%3E%3Cellipse cx='32' cy='43' rx='15' ry='10' fill='%23EAFBE0'/%3E%3Ccircle cx='20' cy='21' r='3.5' fill='%23254530'/%3E%3Ccircle cx='44' cy='21' r='3.5' fill='%23254530'/%3E%3Ccircle cx='18' cy='39' r='4.2' fill='%23FF94A8' opacity='.8'/%3E%3Ccircle cx='46' cy='39' r='4.2' fill='%23FF94A8' opacity='.8'/%3E%3Cpath d='M25 40 Q32 46 39 40' fill='none' stroke='%23254530' stroke-width='2.8' stroke-linecap='round'/%3E%3C/svg%3E"
     />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&family=DM+Sans:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fredoka:wght@500;600;700&family=Nunito:ital,wght@0,500;0,600;0,700;0,800;1,600&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <!-- Dreamy animated aurora color blobs -->
-    <div class="aurora-layer" aria-hidden="true">
-      <span class="bg-orb orb-rose"></span>
-      <span class="bg-orb orb-peach"></span>
-      <span class="bg-orb orb-lavender"></span>
-      <span class="bg-orb orb-gold"></span>
+    <!-- Cartoon Pond Scenery Background -->
+    <div class="pond-backdrop" aria-hidden="true">
+      <div class="sky-cloud cloud-1"></div>
+      <div class="sky-cloud cloud-2"></div>
+      <div class="sky-cloud cloud-3"></div>
+      <span class="bg-lily lily-left"></span>
+      <span class="bg-lily lily-right"></span>
+      <span class="bg-lily lily-bottom"></span>
+      <div class="pond-orb orb-mint"></div>
+      <div class="pond-orb orb-lime"></div>
+      <div class="pond-orb orb-butter"></div>
     </div>
 
-    <!-- Ambient drifting petals, hearts, sparkles & celebration confetti -->
+    <!-- Ambient drifting clovers, bubbles, hearts, sparkles & confetti -->
     <canvas id="ambient-canvas" aria-hidden="true"></canvas>
 
-    <!-- Subtle paper vignette & grain overlay -->
+    <!-- Soft comic halftone dot texture -->
     <div class="paper-atmosphere" aria-hidden="true"></div>
 
     <!-- Minimal top utility bar -->
@@ -65,7 +70,7 @@
         type="button"
         class="sound-toggle"
         id="sound-toggle"
-        aria-label="Toggle gentle background chime"
+        aria-label="Toggle gentle frog pond chime"
         aria-pressed="false"
       >
         <span class="sound-bars" aria-hidden="true">
@@ -76,24 +81,133 @@
     </header>
 
     <main class="stage">
-      <!-- SCREEN 1: WAX-SEALED ENVELOPE -->
+      <!-- ================================================================
+           SCREEN 1: CARTOON FROG LILY-PAD ENVELOPE
+           ================================================================ -->
       <section
         class="screen screen-envelope active"
         id="screen-envelope"
         aria-labelledby="envelope-recipient"
       >
         <div class="envelope-intro">
-          <p class="eyebrow" id="envelope-tag">A quiet confession</p>
-          <p class="intro-whisper">Something I’ve wanted to hand you for a while</p>
+          <p class="eyebrow" id="envelope-tag">A ribbit confession</p>
+          <p class="intro-whisper">
+            A tiny frog carried this letter just for you
+          </p>
         </div>
 
         <div class="envelope-wrapper" id="envelope-wrapper">
-          <!-- Floating sparkles & hearts around envelope -->
+          <!-- Peeking Cute Cartoon Frog Mascot sitting behind envelope -->
+          <div class="peeking-frog" aria-hidden="true">
+            <svg viewBox="0 0 180 120" class="frog-svg frog-bob">
+              <!-- Lily leaf behind head -->
+              <path
+                d="M16 96 C2 64 38 30 72 48 C62 72 48 86 24 98 Z"
+                fill="#7FD685"
+                stroke="#254530"
+                stroke-width="4"
+                stroke-linejoin="round"
+              />
+              <!-- Tiny heart floating by frog -->
+              <path
+                class="frog-mini-heart"
+                d="M144 36 C144 26 158 26 158 36 C158 26 172 26 172 36 C172 48 158 58 158 58 C158 58 144 48 144 36 Z"
+                fill="#FF8FA3"
+                stroke="#254530"
+                stroke-width="3"
+              />
+              <!-- Frog eye bumps -->
+              <circle
+                cx="64"
+                cy="48"
+                r="24"
+                fill="#6CCB7F"
+                stroke="#254530"
+                stroke-width="5"
+              />
+              <circle
+                cx="116"
+                cy="48"
+                r="24"
+                fill="#6CCB7F"
+                stroke="#254530"
+                stroke-width="5"
+              />
+              <!-- Frog face -->
+              <ellipse
+                cx="90"
+                cy="80"
+                rx="58"
+                ry="38"
+                fill="#6CCB7F"
+                stroke="#254530"
+                stroke-width="5"
+              />
+              <!-- Belly / muzzle -->
+              <ellipse cx="90" cy="92" rx="40" ry="21" fill="#E8FBE0" />
+              <!-- Eye whites -->
+              <circle cx="64" cy="48" r="14" fill="#FFFFFF" />
+              <circle cx="116" cy="48" r="14" fill="#FFFFFF" />
+              <!-- Blinking pupils -->
+              <g class="frog-eyes">
+                <circle cx="66" cy="49" r="7.5" fill="#203A29" />
+                <circle cx="114" cy="49" r="7.5" fill="#203A29" />
+                <circle cx="69" cy="45" r="3" fill="#FFFFFF" />
+                <circle cx="117" cy="45" r="3" fill="#FFFFFF" />
+              </g>
+              <!-- Rosy cheeks -->
+              <ellipse
+                cx="50"
+                cy="79"
+                rx="10.5"
+                ry="6.5"
+                fill="#FF94A8"
+                opacity="0.88"
+              />
+              <ellipse
+                cx="130"
+                cy="79"
+                rx="10.5"
+                ry="6.5"
+                fill="#FF94A8"
+                opacity="0.88"
+              />
+              <!-- Cute smile -->
+              <path
+                d="M72 79 Q90 95 108 79"
+                fill="none"
+                stroke="#254530"
+                stroke-width="4.5"
+                stroke-linecap="round"
+              />
+              <!-- Little waving paws gripping envelope edge -->
+              <ellipse
+                cx="48"
+                cy="108"
+                rx="12"
+                ry="8"
+                fill="#54B86F"
+                stroke="#254530"
+                stroke-width="4"
+              />
+              <ellipse
+                cx="132"
+                cy="108"
+                rx="12"
+                ry="8"
+                fill="#54B86F"
+                stroke="#254530"
+                stroke-width="4"
+              />
+            </svg>
+          </div>
+
+          <!-- Floating cartoon pond stickers around envelope -->
           <span class="float-ornament orn-1" aria-hidden="true">✦</span>
           <span class="float-ornament orn-2" aria-hidden="true">♥</span>
-          <span class="float-ornament orn-3" aria-hidden="true">✧</span>
-          <span class="float-ornament orn-4" aria-hidden="true">❀</span>
-          <span class="float-ornament orn-5" aria-hidden="true">♥</span>
+          <span class="float-ornament orn-3" aria-hidden="true">❀</span>
+          <span class="float-ornament orn-4" aria-hidden="true">★</span>
+          <span class="float-ornament orn-5" aria-hidden="true">✿</span>
 
           <div class="envelope" id="envelope">
             <!-- Back flap that opens in 3D -->
@@ -109,8 +223,19 @@
             <!-- Front pocket body -->
             <div class="envelope-body">
               <div class="postage-stamp" aria-hidden="true">
-                <span class="stamp-heart">♥</span>
-                <span class="stamp-text">ALWAYS</span>
+                <span class="stamp-frog">
+                  <svg viewBox="0 0 36 28" width="26" height="20">
+                    <circle cx="10" cy="8" r="5" fill="#6CCB7F" stroke="#254530" stroke-width="2" />
+                    <circle cx="26" cy="8" r="5" fill="#6CCB7F" stroke="#254530" stroke-width="2" />
+                    <ellipse cx="18" cy="17" rx="13" ry="9" fill="#6CCB7F" stroke="#254530" stroke-width="2" />
+                    <circle cx="10" cy="8" r="2" fill="#203A29" />
+                    <circle cx="26" cy="8" r="2" fill="#203A29" />
+                    <circle cx="10" cy="18" r="2.3" fill="#FF94A8" />
+                    <circle cx="26" cy="18" r="2.3" fill="#FF94A8" />
+                    <path d="M14 18 Q18 22 22 18" fill="none" stroke="#254530" stroke-width="2" stroke-linecap="round" />
+                  </svg>
+                </span>
+                <span class="stamp-text">HOPPY</span>
               </div>
 
               <div class="address-block">
@@ -121,12 +246,12 @@
               </div>
             </div>
 
-            <!-- Interactive Crimson Wax Seal -->
+            <!-- Interactive Cartoon Frog Seal -->
             <button
               type="button"
               class="wax-seal-btn"
               id="open-seal-btn"
-              aria-label="Break the wax seal to open the letter"
+              aria-label="Tap the frog seal to open the letter"
             >
               <span class="seal-ripple" aria-hidden="true"></span>
               <span class="seal-ripple delay" aria-hidden="true"></span>
@@ -138,35 +263,38 @@
                   fill="none"
                   xmlns="http://www.w3.org/2000/svg"
                 >
-                  <path
-                    d="M50 6 C57 5, 64 9, 71 10 C78 11, 86 17, 89 24 C92 31, 96 39, 94 47 C93 55, 95 64, 90 71 C85 78, 81 86, 73 89 C65 93, 57 96, 49 94 C41 93, 32 95, 25 90 C18 85, 11 80, 9 71 C7 63, 4 55, 6 47 C8 39, 7 30, 12 23 C17 16, 24 11, 32 9 C39 7, 44 7, 50 6 Z"
-                    fill="url(#waxGrad)"
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="44"
+                    fill="#FF8FA3"
+                    stroke="#254530"
+                    stroke-width="5"
                   />
                   <circle
                     cx="50"
                     cy="50"
-                    r="31"
-                    stroke="rgba(255, 224, 210, 0.38)"
-                    stroke-width="1.5"
+                    r="35"
+                    fill="#FFADC0"
+                    stroke="#FFFFFF"
+                    stroke-width="2.5"
+                    stroke-dasharray="5 5"
                   />
+                  <!-- Mini Frog Face inside Seal -->
+                  <circle cx="38" cy="40" r="8.5" fill="#6CCB7F" stroke="#254530" stroke-width="3.2" />
+                  <circle cx="62" cy="40" r="8.5" fill="#6CCB7F" stroke="#254530" stroke-width="3.2" />
+                  <ellipse cx="50" cy="54" rx="22" ry="15" fill="#6CCB7F" stroke="#254530" stroke-width="3.2" />
+                  <ellipse cx="50" cy="59" rx="14" ry="8" fill="#EAFBE0" />
+                  <circle cx="38" cy="40" r="3" fill="#203A29" />
+                  <circle cx="62" cy="40" r="3" fill="#203A29" />
+                  <circle cx="35" cy="54" r="3.6" fill="#FF94A8" />
+                  <circle cx="65" cy="54" r="3.6" fill="#FF94A8" />
                   <path
-                    d="M50 66.5 C50 66.5 32 54.8 32 42.5 C32 36.8 36.4 32.5 41.8 32.5 C45.4 32.5 48.5 34.5 50 37.3 C51.5 34.5 54.6 32.5 58.2 32.5 C63.6 32.5 68 36.8 68 42.5 C68 54.8 50 66.5 50 66.5 Z"
-                    fill="rgba(255, 232, 224, 0.9)"
+                    d="M43 56 Q50 62 57 56"
+                    stroke="#254530"
+                    stroke-width="3"
+                    stroke-linecap="round"
                   />
-                  <defs>
-                    <radialGradient
-                      id="waxGrad"
-                      cx="0"
-                      cy="0"
-                      r="1"
-                      gradientUnits="userSpaceOnUse"
-                      gradientTransform="translate(36 32) rotate(50) scale(68)"
-                    >
-                      <stop stop-color="#C95264" />
-                      <stop offset="0.55" stop-color="#9A2D40" />
-                      <stop offset="1" stop-color="#6A1928" />
-                    </radialGradient>
-                  </defs>
                 </svg>
               </span>
             </button>
@@ -175,11 +303,13 @@
 
         <p class="tap-hint" id="envelope-hint">
           <span class="tap-dot" aria-hidden="true"></span>
-          Tap the wax seal to open
+          Tap the frog seal to open!
         </p>
       </section>
 
-      <!-- SCREEN 2: INTERACTIVE UNFOLDING CONFESSION -->
+      <!-- ================================================================
+           SCREEN 2: INTERACTIVE CARTOON CONFESSION LETTER
+           ================================================================ -->
       <section
         class="screen screen-letter"
         id="screen-letter"
@@ -188,10 +318,24 @@
       >
         <article class="letter-sheet" id="letter-sheet">
           <div class="letter-header">
-            <span class="letter-to-pill" id="letter-to-pill"
-              >To Fourtyia Arteuary</span
-            >
-            <span class="letter-chapter" id="letter-chapter">Chapter I</span>
+            <div class="letter-recipient-wrap">
+              <span class="mini-frog-badge" aria-hidden="true">
+                <svg viewBox="0 0 40 32" width="28" height="22">
+                  <circle cx="11" cy="9" r="6" fill="#6CCB7F" stroke="#254530" stroke-width="2.5" />
+                  <circle cx="29" cy="9" r="6" fill="#6CCB7F" stroke="#254530" stroke-width="2.5" />
+                  <ellipse cx="20" cy="19" rx="16" ry="11" fill="#6CCB7F" stroke="#254530" stroke-width="2.5" />
+                  <circle cx="11" cy="9" r="2.2" fill="#203A29" />
+                  <circle cx="29" cy="9" r="2.2" fill="#203A29" />
+                  <circle cx="11" cy="20" r="2.8" fill="#FF94A8" />
+                  <circle cx="29" cy="20" r="2.8" fill="#FF94A8" />
+                  <path d="M15 20 Q20 25 25 20" fill="none" stroke="#254530" stroke-width="2.2" stroke-linecap="round" />
+                </svg>
+              </span>
+              <span class="letter-to-pill" id="letter-to-pill"
+                >To Fourtyia Arteuary</span
+              >
+            </div>
+            <span class="letter-chapter" id="letter-chapter">Lily Pad I</span>
           </div>
 
           <div class="letter-body">
@@ -204,15 +348,15 @@
               </p>
             </div>
 
-            <!-- Interactive Fold 1 -> 2: Ribbon Slider -->
+            <!-- Interactive Fold 1 -> 2: Hop Slider -->
             <div class="beat-interaction" id="interact-1">
               <p class="interaction-caption">
-                Slide the ribbon to unfold the next part
+                Slide the little frog across the pond to keep reading
               </p>
               <div class="ribbon-slider" id="ribbon-slider">
                 <div class="ribbon-track-fill" id="ribbon-fill"></div>
                 <span class="ribbon-label" id="ribbon-label"
-                  >Slide to keep reading →</span
+                  >Hop to keep reading →</span
                 >
                 <input
                   type="range"
@@ -241,10 +385,10 @@
               </p>
             </div>
 
-            <!-- Interactive Fold 2 -> 3: Hold to clear the silence -->
+            <!-- Interactive Fold 2 -> 3: Hold to clear the pond -->
             <div class="beat-interaction" id="interact-2" hidden>
               <p class="interaction-caption">
-                What I stayed silent about for so long
+                What I kept quiet in my lily pond for so long
               </p>
               <button
                 type="button"
@@ -265,7 +409,7 @@
                     r="27"
                   />
                 </svg>
-                <span class="hold-heart-icon" aria-hidden="true">♡</span>
+                <span class="hold-heart-icon" aria-hidden="true">♥</span>
                 <span class="hold-btn-text" id="hold-btn-text"
                   >Press &amp; hold to read on</span
                 >
@@ -295,7 +439,7 @@
             <!-- Fold 4: The Question & Signature -->
             <div class="letter-beat letter-finale" id="beat-4" hidden>
               <div class="question-frame">
-                <span class="question-ornament" aria-hidden="true">✦ ♥ ✦</span>
+                <span class="question-ornament" aria-hidden="true">❀ ♥ ❀</span>
                 <h2 class="the-question" id="text-question">
                   Will you be my girlfriend?
                 </h2>
@@ -336,134 +480,101 @@
         </article>
       </section>
 
-      <!-- SCREEN 3: OFFICIAL DATE CELEBRATION & KEEPSAKE -->
+      <!-- ================================================================
+           SCREEN 3: CELEBRATION + DAY ONE + FROG PHOTOBOX (9:16 PHOTOSTRIP)
+           ================================================================ -->
       <section
         class="screen screen-celebration"
         id="screen-celebration"
-        aria-label="Our Day One celebration"
+        aria-label="Our Day One celebration and Frog Photobox"
         hidden
       >
         <div class="celebration-header">
+          <!-- Happy Jumping Crown Frog Mascot -->
+          <div class="celebration-frog" aria-hidden="true">
+            <svg viewBox="0 0 180 124" class="frog-svg frog-hop">
+              <!-- Tiny gold crown -->
+              <polygon
+                points="68,30 76,12 90,24 104,12 112,30"
+                fill="#FFE066"
+                stroke="#254530"
+                stroke-width="3.5"
+                stroke-linejoin="round"
+              />
+              <!-- Lily pad beneath -->
+              <ellipse
+                cx="90"
+                cy="111"
+                rx="64"
+                ry="10"
+                fill="#76D082"
+                stroke="#254530"
+                stroke-width="3.5"
+              />
+              <!-- Frog eye bumps -->
+              <circle cx="64" cy="48" r="21" fill="#6CCB7F" stroke="#254530" stroke-width="4.5" />
+              <circle cx="116" cy="48" r="21" fill="#6CCB7F" stroke="#254530" stroke-width="4.5" />
+              <!-- Frog body/head -->
+              <ellipse cx="90" cy="78" rx="52" ry="34" fill="#6CCB7F" stroke="#254530" stroke-width="4.5" />
+              <ellipse cx="90" cy="88" rx="34" ry="18" fill="#E8FBE0" />
+              <!-- Happy arched eyes -->
+              <path d="M54 50 Q64 38 74 50" fill="none" stroke="#254530" stroke-width="4.5" stroke-linecap="round" />
+              <path d="M106 50 Q116 38 126 50" fill="none" stroke="#254530" stroke-width="4.5" stroke-linecap="round" />
+              <!-- Cheeks -->
+              <ellipse cx="52" cy="76" rx="10" ry="6" fill="#FF94A8" opacity="0.9" />
+              <ellipse cx="128" cy="76" rx="10" ry="6" fill="#FF94A8" opacity="0.9" />
+              <!-- Big joyful open smile -->
+              <path
+                d="M72 74 Q90 96 108 74 Z"
+                fill="#FF8FA3"
+                stroke="#254530"
+                stroke-width="3.5"
+                stroke-linejoin="round"
+              />
+              <!-- Tiny cheering hands -->
+              <path d="M38 76 Q22 58 30 46" fill="none" stroke="#254530" stroke-width="7" stroke-linecap="round" />
+              <path d="M38 76 Q22 58 30 46" fill="none" stroke="#6CCB7F" stroke-width="3.5" stroke-linecap="round" />
+              <path d="M142 76 Q158 58 150 46" fill="none" stroke="#254530" stroke-width="7" stroke-linecap="round" />
+              <path d="M142 76 Q158 58 150 46" fill="none" stroke="#6CCB7F" stroke-width="3.5" stroke-linecap="round" />
+              <!-- Side hearts -->
+              <path d="M14 34 C14 27 23 27 23 34 C23 27 32 27 32 34 C32 42 23 48 23 48 C23 48 14 42 14 34 Z" fill="#FF8FA3" stroke="#254530" stroke-width="2.5" />
+              <path d="M148 34 C148 27 157 27 157 34 C157 27 166 27 166 34 C166 42 157 48 157 48 C157 48 148 42 148 34 Z" fill="#FFE066" stroke="#254530" stroke-width="2.5" />
+            </svg>
+          </div>
+
           <span class="official-badge">
             <span class="pulse-dot" aria-hidden="true"></span>
             Officially Together
           </span>
-          <h2 class="celebration-title">Our Day One</h2>
+          <h2 class="celebration-title">Our Day One!</h2>
           <p class="celebration-subtitle" id="celebration-answer-note">
-            You said Yes — and made today unforgettable.
+            You answered Yes — hoppy together from today!
           </p>
         </div>
 
-        <!-- Digital Keepsake Card -->
+        <!-- Card 1: Official Date & Live Counter -->
         <article class="keepsake-card" id="keepsake-card">
           <button
             type="button"
             class="keepsake-ribbon"
             id="celebrate-burst-btn"
-            aria-label="Tap for extra confetti"
+            aria-label="Tap for extra frog confetti"
             title="Tap for confetti!"
           >
             ♥
           </button>
+
           <p class="keepsake-couple" id="keepsake-couple">
-            Fourtyia Arteuary &amp; [Namamu]
+            Fourtyia Arteuary &amp; Dear Putra
           </p>
-
-          <!-- Polaroid Photo Booth Slot -->
-          <div class="polaroid-slot" id="polaroid-slot">
-            <div class="polaroid-empty" id="polaroid-empty">
-              <div class="polaroid-camera-icon" aria-hidden="true">
-                <svg
-                  width="28"
-                  height="28"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.6"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path
-                    d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
-                  />
-                  <circle cx="12" cy="13" r="4" />
-                </svg>
-              </div>
-              <p class="polaroid-prompt" id="polaroid-prompt">
-                Capture our Day One moment
-              </p>
-              <p class="polaroid-hint">
-                Snap a selfie or pick a photo to seal on today’s date
-              </p>
-              <div class="polaroid-trigger-row">
-                <button
-                  type="button"
-                  class="photo-trigger-btn primary"
-                  id="open-camera-btn"
-                >
-                  Take a photo
-                </button>
-                <button
-                  type="button"
-                  class="photo-trigger-btn"
-                  id="choose-photo-btn"
-                >
-                  From gallery
-                </button>
-              </div>
-            </div>
-
-            <div class="polaroid-filled" id="polaroid-filled" hidden>
-              <div class="polaroid-frame">
-                <img
-                  id="day-one-photo-img"
-                  alt="Our Day One keepsake photo"
-                />
-                <p class="polaroid-caption" id="polaroid-caption">
-                  Day One ♥
-                </p>
-              </div>
-              <div class="polaroid-photo-actions">
-                <button
-                  type="button"
-                  class="photo-mini-btn"
-                  id="retake-photo-btn"
-                >
-                  Retake / Change
-                </button>
-                <button
-                  type="button"
-                  class="photo-mini-btn subtle"
-                  id="remove-photo-btn"
-                >
-                  Remove
-                </button>
-              </div>
-            </div>
-
-            <!-- Hidden file inputs (native camera fallback & gallery picker) -->
-            <input
-              type="file"
-              accept="image/*"
-              capture="user"
-              id="native-camera-input"
-              hidden
-            />
-            <input
-              type="file"
-              accept="image/*"
-              id="photo-file-input"
-              hidden
-            />
-          </div>
 
           <div class="keepsake-date-box">
             <span class="keepsake-date-label">Together Since</span>
             <p class="keepsake-date" id="official-date-text">
-              December 30, 2026
+              December 31, 2026
             </p>
             <p class="keepsake-time" id="official-time-text">
-              Wednesday · 13:18
+              Thursday · 07:22
             </p>
           </div>
 
@@ -492,24 +603,189 @@
           <p class="keepsake-selected-date" id="keepsake-selected-date" hidden>
             First date wish: <strong id="keepsake-date-idea-label"></strong>
           </p>
+
+          <!-- First Date Picker Inside Card -->
+          <div class="first-date-picker">
+            <p class="picker-title">Pick our first official date:</p>
+            <div class="date-chips" id="date-chips"></div>
+          </div>
         </article>
 
-        <!-- Interactive First Date Picker -->
-        <div class="first-date-picker">
-          <p class="picker-title">Pick our first official date:</p>
-          <div class="date-chips" id="date-chips"></div>
-        </div>
+        <!-- Card 2: FROG PHOTOBOX STUDIO (9:16 PORTRAIT PHOTOSTRIP) -->
+        <section class="photobox-card" id="photobox-card" aria-labelledby="photobox-title">
+          <div class="photobox-head">
+            <span class="photobox-badge">9:16 Photostrip Studio</span>
+            <h3 class="photobox-title" id="photobox-title">
+              Frog Photobox · Our Day One
+            </h3>
+            <p class="photobox-desc">
+              Tap any box on the strip to snap or pick photos, then customize your frame!
+            </p>
+          </div>
 
-        <!-- Keepsake Actions -->
+          <!-- Interactive Live 9:16 Photostrip Preview (exact 1080x1920 WYSIWYG) -->
+          <div class="photostrip-stage">
+            <div class="strip-tape" aria-hidden="true"></div>
+            <div class="photostrip-viewport" id="photostrip-viewport">
+              <canvas
+                id="photostrip-canvas"
+                width="1080"
+                height="1920"
+                aria-label="Live 9:16 portrait photostrip preview"
+              ></canvas>
+              <!-- Transparent interactive slot hit targets positioned precisely over each frame -->
+              <div class="strip-hotspots" id="strip-hotspots"></div>
+            </div>
+          </div>
+
+          <!-- Quick Slot Status Pills & Auto-Shoot Button -->
+          <div class="slot-pills" id="slot-pills"></div>
+
+          <div class="photobox-quick-actions">
+            <button
+              type="button"
+              class="action-btn action-primary"
+              id="auto-shoot-btn"
+            >
+              Auto-Shoot Photobox (All Slots)
+            </button>
+            <button
+              type="button"
+              class="action-btn action-sun"
+              id="download-strip-btn"
+            >
+              Download Photostrip 9:16 (PNG)
+            </button>
+          </div>
+
+          <!-- Customization Panel -->
+          <div class="customize-box">
+            <div class="custom-group">
+              <span class="custom-label">Layout</span>
+              <div class="option-pills" id="layout-pills">
+                <button type="button" class="opt-pill" data-layout="strip3">
+                  3 Strip
+                </button>
+                <button type="button" class="opt-pill" data-layout="strip4">
+                  4 Strip
+                </button>
+                <button type="button" class="opt-pill" data-layout="grid4">
+                  2×2 Grid
+                </button>
+              </div>
+            </div>
+
+            <div class="custom-group">
+              <span class="custom-label">Frame Theme</span>
+              <div class="option-pills" id="theme-pills">
+                <button type="button" class="opt-pill theme-swatch" data-theme="matcha">
+                  <span class="swatch-dot sw-matcha"></span>Matcha
+                </button>
+                <button type="button" class="opt-pill theme-swatch" data-theme="pond">
+                  <span class="swatch-dot sw-pond"></span>Lily Pond
+                </button>
+                <button type="button" class="opt-pill theme-swatch" data-theme="gingham">
+                  <span class="swatch-dot sw-gingham"></span>Picnic
+                </button>
+                <button type="button" class="opt-pill theme-swatch" data-theme="cream">
+                  <span class="swatch-dot sw-cream"></span>Butter
+                </button>
+                <button type="button" class="opt-pill theme-swatch" data-theme="berry">
+                  <span class="swatch-dot sw-berry"></span>Berry Frog
+                </button>
+              </div>
+            </div>
+
+            <div class="custom-group">
+              <span class="custom-label">Photo Filter</span>
+              <div class="option-pills" id="filter-pills">
+                <button type="button" class="opt-pill" data-filter="normal">
+                  Normal
+                </button>
+                <button type="button" class="opt-pill" data-filter="film">
+                  Soft Film
+                </button>
+                <button type="button" class="opt-pill" data-filter="mint">
+                  Fresh Mint
+                </button>
+                <button type="button" class="opt-pill" data-filter="warm">
+                  Warm
+                </button>
+                <button type="button" class="opt-pill" data-filter="bw">
+                  Cute B&amp;W
+                </button>
+              </div>
+            </div>
+
+            <div class="custom-group">
+              <span class="custom-label">Stickers</span>
+              <div class="option-pills" id="sticker-pills">
+                <button type="button" class="opt-pill" data-stickers="frogs">
+                  Frog Trio
+                </button>
+                <button type="button" class="opt-pill" data-stickers="pond">
+                  Lily &amp; Clover
+                </button>
+                <button type="button" class="opt-pill" data-stickers="hearts">
+                  Hearts &amp; Stars
+                </button>
+                <button type="button" class="opt-pill" data-stickers="minimal">
+                  Clean
+                </button>
+              </div>
+            </div>
+
+            <div class="custom-group">
+              <label class="custom-label" for="strip-title-input"
+                >Custom Header Title</label
+              >
+              <input
+                type="text"
+                class="custom-text-input"
+                id="strip-title-input"
+                maxlength="34"
+                placeholder="Fourtyia & Dear Putra"
+              />
+            </div>
+
+            <div class="custom-group">
+              <label class="custom-label" for="strip-caption-input"
+                >Custom Footer Caption</label
+              >
+              <input
+                type="text"
+                class="custom-text-input"
+                id="strip-caption-input"
+                maxlength="46"
+                placeholder="Our Day One · Hoppy together!"
+              />
+            </div>
+
+            <div class="custom-toggles">
+              <label class="toggle-check">
+                <input type="checkbox" id="toggle-show-date" checked />
+                <span>Show official date</span>
+              </label>
+              <label class="toggle-check">
+                <input type="checkbox" id="toggle-show-wish" checked />
+                <span>Show first date wish</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Hidden file inputs for native camera / gallery per slot -->
+          <input
+            type="file"
+            accept="image/*"
+            capture="user"
+            id="native-camera-input"
+            hidden
+          />
+          <input type="file" accept="image/*" id="photo-file-input" hidden />
+        </section>
+
+        <!-- Share / Reply Actions -->
         <div class="celebration-actions">
-          <button
-            type="button"
-            class="action-btn action-primary"
-            id="download-card-btn"
-          >
-            Save Keepsake Card (PNG)
-          </button>
-
           <a
             href="#"
             class="action-btn action-whatsapp"
@@ -520,7 +796,6 @@
           >
             Send my answer on WhatsApp ♥
           </a>
-
           <button
             type="button"
             class="action-btn action-secondary"
@@ -538,7 +813,7 @@
             id="ps-toggle-btn"
             aria-expanded="false"
           >
-            <span>P.S. — Tap for one last note</span>
+            <span>P.S. — Tap for one last ribbit note</span>
             <span class="ps-chevron" aria-hidden="true">↓</span>
           </button>
           <div class="ps-content" id="ps-content" hidden>
@@ -563,7 +838,67 @@
       </section>
     </main>
 
-    <!-- Live Polaroid Camera Modal -->
+    <!-- ================================================================
+         MODAL 1: SLOT ACTION SHEET (Choose Camera / Gallery / Swap / Clear)
+         ================================================================ -->
+    <div
+      class="sheet-modal"
+      id="slot-sheet-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="slot-sheet-title"
+      hidden
+    >
+      <div class="sheet-dialog">
+        <div class="sheet-head">
+          <h3 id="slot-sheet-title">Photo #1</h3>
+          <button
+            type="button"
+            class="camera-close-btn"
+            id="close-slot-sheet-btn"
+            aria-label="Close slot menu"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="sheet-actions">
+          <button
+            type="button"
+            class="action-btn action-primary"
+            id="slot-snap-btn"
+          >
+            Snap with Camera
+          </button>
+          <button
+            type="button"
+            class="action-btn action-secondary"
+            id="slot-gallery-btn"
+          >
+            Choose from Gallery
+          </button>
+          <button
+            type="button"
+            class="action-btn action-soft"
+            id="slot-swap-btn"
+            hidden
+          >
+            Swap with Next Photo
+          </button>
+          <button
+            type="button"
+            class="action-btn action-danger-soft"
+            id="slot-remove-btn"
+            hidden
+          >
+            Remove Photo
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================
+         MODAL 2: LIVE FROG PHOTOBOX CAMERA BOOTH
+         ================================================================ -->
     <div
       class="camera-modal"
       id="camera-modal"
@@ -574,7 +909,12 @@
     >
       <div class="camera-dialog">
         <div class="camera-dialog-head">
-          <h3 id="camera-modal-title">Our Day One Snap</h3>
+          <div>
+            <h3 id="camera-modal-title">Frog Photobox</h3>
+            <p class="camera-status-text" id="camera-status-text">
+              Photo #1
+            </p>
+          </div>
           <button
             type="button"
             class="camera-close-btn"
@@ -585,6 +925,7 @@
           </button>
         </div>
 
+        <!-- Cute Frog Viewfinder Frame -->
         <div class="camera-viewfinder">
           <video
             id="camera-video"
@@ -593,12 +934,39 @@
             muted
             class="mirrored"
           ></video>
+          <!-- Optional live camera sticker overlay -->
+          <div
+            class="camera-overlay-layer"
+            id="camera-overlay-layer"
+            aria-hidden="true"
+          ></div>
           <div class="camera-flash" id="camera-flash" aria-hidden="true"></div>
           <div
             class="camera-countdown"
             id="camera-countdown"
             aria-hidden="true"
           ></div>
+          <div
+            class="camera-pose-banner"
+            id="camera-pose-banner"
+            hidden
+          ></div>
+        </div>
+
+        <!-- Live Camera Overlay Picker -->
+        <div class="cam-overlay-pills" id="cam-overlay-pills">
+          <button type="button" class="opt-pill active" data-overlay="none">
+            No Frame
+          </button>
+          <button type="button" class="opt-pill" data-overlay="frog">
+            Frog Ears
+          </button>
+          <button type="button" class="opt-pill" data-overlay="hearts">
+            Blush Hearts
+          </button>
+          <button type="button" class="opt-pill" data-overlay="pond">
+            Lily Glow
+          </button>
         </div>
 
         <div class="camera-controls">
