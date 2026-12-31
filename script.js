@@ -2,9 +2,12 @@
   "use strict";
 
   const cfg = window.CONFESSION_CONFIG || {};
-  const STORAGE_KEY = cfg.storageKey || "fourtyia_our_day_one_v1";
+  const STORAGE_KEY = cfg.storageKey || "fourtyia_our_day_one_v2";
+  const pbDefaults = cfg.photoboxDefaults || {};
 
-  // DOM References
+  // =========================================================================
+  // DOM REFERENCES
+  // =========================================================================
   const screens = {
     envelope: document.getElementById("screen-envelope"),
     letter: document.getElementById("screen-letter"),
@@ -25,7 +28,6 @@
   const beat2 = document.getElementById("beat-2");
   const beat3 = document.getElementById("beat-3");
   const beat4 = document.getElementById("beat-4");
-
   const interact1 = document.getElementById("interact-1");
   const interact2 = document.getElementById("interact-2");
   const interact3 = document.getElementById("interact-3");
@@ -47,6 +49,7 @@
     "celebration-answer-note"
   );
   const keepsakeCouple = document.getElementById("keepsake-couple");
+  const celebrateBurstBtn = document.getElementById("celebrate-burst-btn");
   const officialDateText = document.getElementById("official-date-text");
   const officialTimeText = document.getElementById("official-time-text");
   const cntDays = document.getElementById("cnt-days");
@@ -62,36 +65,46 @@
     "keepsake-date-idea-label"
   );
 
-  const downloadCardBtn = document.getElementById("download-card-btn");
-  const whatsappBtn = document.getElementById("whatsapp-btn");
-  const copyReplyBtn = document.getElementById("copy-reply-btn");
+  // Photobox Studio Elements
+  const photoboxTitleEl = document.getElementById("photobox-title");
+  const photostripCanvas = document.getElementById("photostrip-canvas");
+  const stripCtx = photostripCanvas.getContext("2d");
+  const stripHotspots = document.getElementById("strip-hotspots");
+  const slotPillsEl = document.getElementById("slot-pills");
+  const autoShootBtn = document.getElementById("auto-shoot-btn");
+  const downloadStripBtn = document.getElementById("download-strip-btn");
 
-  const psToggleBtn = document.getElementById("ps-toggle-btn");
-  const psContent = document.getElementById("ps-content");
-  const psNoteText = document.getElementById("ps-note-text");
+  const layoutPills = document.getElementById("layout-pills");
+  const themePills = document.getElementById("theme-pills");
+  const filterPills = document.getElementById("filter-pills");
+  const stickerPills = document.getElementById("sticker-pills");
+  const stripTitleInput = document.getElementById("strip-title-input");
+  const stripCaptionInput = document.getElementById("strip-caption-input");
+  const toggleShowDate = document.getElementById("toggle-show-date");
+  const toggleShowWish = document.getElementById("toggle-show-wish");
 
-  const rereadBtn = document.getElementById("reread-btn");
-  const resetDemoBtn = document.getElementById("reset-demo-btn");
-  const toastEl = document.getElementById("toast");
-
-  // Polaroid Photo & Live Camera Elements
-  const polaroidEmpty = document.getElementById("polaroid-empty");
-  const polaroidFilled = document.getElementById("polaroid-filled");
-  const polaroidPrompt = document.getElementById("polaroid-prompt");
-  const dayOnePhotoImg = document.getElementById("day-one-photo-img");
-  const polaroidCaption = document.getElementById("polaroid-caption");
-  const openCameraBtn = document.getElementById("open-camera-btn");
-  const choosePhotoBtn = document.getElementById("choose-photo-btn");
-  const retakePhotoBtn = document.getElementById("retake-photo-btn");
-  const removePhotoBtn = document.getElementById("remove-photo-btn");
   const nativeCameraInput = document.getElementById("native-camera-input");
   const photoFileInput = document.getElementById("photo-file-input");
 
+  // Slot Action Sheet
+  const slotSheetModal = document.getElementById("slot-sheet-modal");
+  const slotSheetTitle = document.getElementById("slot-sheet-title");
+  const closeSlotSheetBtn = document.getElementById("close-slot-sheet-btn");
+  const slotSnapBtn = document.getElementById("slot-snap-btn");
+  const slotGalleryBtn = document.getElementById("slot-gallery-btn");
+  const slotSwapBtn = document.getElementById("slot-swap-btn");
+  const slotRemoveBtn = document.getElementById("slot-remove-btn");
+
+  // Camera Booth Modal
   const cameraModal = document.getElementById("camera-modal");
+  const cameraStatusText = document.getElementById("camera-status-text");
   const closeCameraBtn = document.getElementById("close-camera-btn");
   const cameraVideo = document.getElementById("camera-video");
+  const cameraOverlayLayer = document.getElementById("camera-overlay-layer");
   const cameraFlash = document.getElementById("camera-flash");
   const cameraCountdown = document.getElementById("camera-countdown");
+  const cameraPoseBanner = document.getElementById("camera-pose-banner");
+  const camOverlayPills = document.getElementById("cam-overlay-pills");
   const flipCameraBtn = document.getElementById("flip-camera-btn");
   const shutterBtn = document.getElementById("shutter-btn");
   const timerShutterBtn = document.getElementById("timer-shutter-btn");
@@ -99,12 +112,40 @@
     "camera-native-fallback-btn"
   );
 
-  let counterTimer = null;
-  let toastTimer = null;
-  let isReviewMode = false;
+  const whatsappBtn = document.getElementById("whatsapp-btn");
+  const copyReplyBtn = document.getElementById("copy-reply-btn");
+  const psToggleBtn = document.getElementById("ps-toggle-btn");
+  const psContent = document.getElementById("ps-content");
+  const psNoteText = document.getElementById("ps-note-text");
+  const rereadBtn = document.getElementById("reread-btn");
+  const resetDemoBtn = document.getElementById("reset-demo-btn");
+  const toastEl = document.getElementById("toast");
 
   // =========================================================================
-  // SOFT AMBIENT CHIME & PIANO ENGINE (Web Audio API — zero external audio)
+  // GLOBAL STATE
+  // =========================================================================
+  let counterTimer = null;
+  let toastTimer = null;
+  let currentRecord = null;
+  let activeSlotIndex = 0;
+  let cameraOverlayType = "none";
+  let cameraStream = null;
+  let cameraFacing = "user";
+  let countdownTimerId = null;
+  let autoShootQueue = [];
+  let autoShootTotal = 0;
+  let isAutoShooting = false;
+  let ambientShowerTimer = null;
+
+  // Cached Image objects for fast synchronous 1080x1920 redraws
+  const slotImageCache = {};
+
+  const reducedMotion =
+    window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // =========================================================================
+  // HAPPY FROG POND AUDIO ENGINE (Web Audio API — zero external audio)
   // =========================================================================
   const soundEngine = {
     ctx: null,
@@ -112,10 +153,10 @@
     loopId: null,
     chordIndex: 0,
     chords: [
-      [261.63, 329.63, 392.0, 493.88], // Cmaj7
-      [220.0, 261.63, 329.63, 392.0], // Am7
-      [174.61, 220.0, 261.63, 329.63], // Fmaj7
-      [196.0, 246.94, 293.66, 392.0], // G6
+      [261.63, 329.63, 392.0, 523.25], // C major bright
+      [293.66, 369.99, 440.0, 587.33], // D
+      [329.63, 392.0, 493.88, 659.25], // Em
+      [349.23, 440.0, 523.25, 698.46], // F
     ],
 
     ensureContext() {
@@ -130,55 +171,73 @@
       return this.ctx;
     },
 
-    playNote(freq, delaySec, durationSec, volume) {
+    playNote(freq, delaySec, durationSec, volume, type) {
       const ctx = this.ensureContext();
       if (!ctx || !this.enabled) return;
 
       const start = ctx.currentTime + (delaySec || 0);
       const osc = ctx.createOscillator();
-      const filter = ctx.createBiquadFilter();
       const gain = ctx.createGain();
-
-      osc.type = "triangle";
+      osc.type = type || "sine";
       osc.frequency.setValueAtTime(freq, start);
 
-      filter.type = "lowpass";
-      filter.frequency.setValueAtTime(900, start);
-
       gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(volume || 0.032, start + 0.08);
+      gain.gain.exponentialRampToValueAtTime(volume || 0.032, start + 0.04);
       gain.gain.exponentialRampToValueAtTime(0.0001, start + durationSec);
 
-      osc.connect(filter);
-      filter.connect(gain);
+      osc.connect(gain);
       gain.connect(ctx.destination);
-
       osc.start(start);
-      osc.stop(start + durationSec + 0.05);
+      osc.stop(start + durationSec + 0.04);
+    },
+
+    playRibbitPop() {
+      const ctx = this.ensureContext();
+      if (!ctx || !this.enabled) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(240, now);
+      osc.frequency.exponentialRampToValueAtTime(420, now + 0.08);
+      osc.frequency.exponentialRampToValueAtTime(320, now + 0.14);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.045, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.18);
+    },
+
+    playShutter() {
+      const ctx = this.ensureContext();
+      if (!ctx || !this.enabled) return;
+      this.playNote(920, 0, 0.07, 0.04, "square");
+      this.playNote(620, 0.05, 0.09, 0.03, "triangle");
     },
 
     playChord(notes, spread, volume) {
       notes.forEach((freq, idx) => {
-        this.playNote(freq, idx * (spread || 0.09), 2.2, volume || 0.025);
+        this.playNote(freq, idx * (spread || 0.08), 1.6, volume || 0.022);
       });
     },
 
     playCelebration() {
       if (!this.enabled) return;
-      const fanfare = [261.63, 329.63, 392.0, 493.88, 523.25, 659.25];
-      fanfare.forEach((freq, idx) => {
-        this.playNote(freq, idx * 0.09, 2.5, 0.035);
+      [392.0, 493.88, 587.33, 783.99, 659.25, 783.99].forEach((f, i) => {
+        this.playNote(f, i * 0.085, 1.8, 0.034, "triangle");
       });
     },
 
     startLoop() {
       if (this.loopId) return;
-      this.playChord(this.chords[this.chordIndex], 0.14, 0.022);
+      this.playChord(this.chords[this.chordIndex], 0.14, 0.018);
       this.loopId = window.setInterval(() => {
         if (!this.enabled) return;
         this.chordIndex = (this.chordIndex + 1) % this.chords.length;
-        this.playChord(this.chords[this.chordIndex], 0.14, 0.02);
-      }, 3600);
+        this.playChord(this.chords[this.chordIndex], 0.15, 0.016);
+      }, 3400);
     },
 
     stopLoop() {
@@ -194,6 +253,7 @@
       soundLabel.textContent = this.enabled ? "Sound on" : "Sound off";
       if (this.enabled) {
         this.ensureContext();
+        this.playRibbitPop();
         this.startLoop();
       } else {
         this.stopLoop();
@@ -202,233 +262,218 @@
   };
 
   // =========================================================================
-  // AMBIENT PETALS, HEARTS, SPARKLES, SHOCKWAVES & CONFETTI CANVAS
+  // AMBIENT CARTOON POND CANVAS (CLOVERS, BUBBLES, HEARTS, STARS, RIPPLES)
   // =========================================================================
-  const canvas = document.getElementById("ambient-canvas");
-  const ctx2d = canvas.getContext("2d");
-  const celebratesBurstBtn = document.getElementById("celebrate-burst-btn");
-  const reducedMotion =
-    window.matchMedia &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const particles = [];
+  const ambientCanvas = document.getElementById("ambient-canvas");
+  const ctx2d = ambientCanvas.getContext("2d");
+  const ambientParticles = [];
   const confetti = [];
-  const shockwaves = [];
-  let ambientShowerTimer = null;
-  let animFrameId = null;
+  const ripples = [];
 
-  const ROMANTIC_PALETTE = [
-    "#E0577C",
-    "#FF8E72",
-    "#F2C96B",
-    "#B388EB",
-    "#FFB3C6",
-    "#C23557",
-    "#FFFDF9",
+  const POND_PALETTE = [
+    "#59BE74",
+    "#8CE28B",
+    "#FFE066",
+    "#FF94A8",
+    "#7FE0D0",
+    "#FFFFFF",
   ];
 
-  function resizeCanvas() {
+  function resizeAmbientCanvas() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = window.innerWidth * dpr;
-    canvas.height = window.innerHeight * dpr;
+    ambientCanvas.width = window.innerWidth * dpr;
+    ambientCanvas.height = window.innerHeight * dpr;
     ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  function initAmbientMotes() {
-    particles.length = 0;
+  function initAmbientParticles() {
+    ambientParticles.length = 0;
     const isMobile = window.innerWidth < 600;
-    const count = reducedMotion ? 10 : isMobile ? 32 : 48;
-    const types = ["petal", "petal", "heart", "sparkle"];
-    const colors = [
-      "rgba(244, 130, 160, ",
-      "rgba(255, 178, 135, ",
-      "rgba(198, 152, 245, ",
-      "rgba(235, 185, 88, ",
-      "rgba(218, 72, 112, ",
-    ];
+    const count = reducedMotion ? 10 : isMobile ? 30 : 46;
+    const kinds = ["bubble", "leaf", "heart", "star", "leaf"];
+    const colors = ["#72D389", "#55BA71", "#FF94A8", "#FFE066", "#7FDCD0"];
 
     for (let i = 0; i < count; i++) {
-      const kind = types[i % types.length];
-      particles.push({
+      const kind = kinds[i % kinds.length];
+      ambientParticles.push({
         kind,
         x: Math.random() * window.innerWidth,
         y: Math.random() * window.innerHeight,
         size:
-          kind === "petal"
-            ? 5.5 + Math.random() * 5.5
-            : kind === "heart"
-            ? 5 + Math.random() * 5
-            : 3.5 + Math.random() * 4,
+          kind === "bubble"
+            ? 5 + Math.random() * 8
+            : kind === "leaf"
+              ? 6 + Math.random() * 5
+              : 5 + Math.random() * 4.5,
         vy:
-          kind === "petal"
-            ? 0.35 + Math.random() * 0.55
-            : kind === "heart"
-            ? -0.25 - Math.random() * 0.45
-            : -0.08 - Math.random() * 0.16,
-        vx: (Math.random() - 0.5) * 0.35,
-        swayPhase: Math.random() * Math.PI * 2,
-        swaySpeed: 0.012 + Math.random() * 0.018,
+          kind === "leaf"
+            ? 0.35 + Math.random() * 0.5
+            : -0.22 - Math.random() * 0.42,
+        vx: (Math.random() - 0.5) * 0.32,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.015 + Math.random() * 0.02,
         rot: Math.random() * Math.PI * 2,
         vRot: (Math.random() - 0.5) * 0.025,
-        alpha: 0.25 + Math.random() * 0.4,
-        colorBase: colors[i % colors.length],
+        alpha: kind === "bubble" ? 0.42 : 0.48 + Math.random() * 0.25,
+        color: colors[i % colors.length],
       });
     }
   }
 
-  function addShockwave(x, y, color) {
+  function addRipple(x, y, color) {
     if (reducedMotion) return;
-    shockwaves.push({
+    ripples.push({
       x,
       y,
-      r: 12,
-      maxR: Math.min(window.innerWidth, 420) * 0.52,
+      r: 10,
+      maxR: Math.min(window.innerWidth, 400) * 0.46,
       alpha: 0.65,
-      color: color || "rgba(224, 87, 124, ",
+      color: color || "rgba(89, 190, 116, ",
     });
   }
 
-  function burstParticles(originX, originY, amount, isCelebration) {
+  function burstConfetti(ox, oy, amount, big) {
     if (reducedMotion) return;
-    const kinds = isCelebration
-      ? ["heart", "petal", "sparkle", "ribbon"]
-      : ["heart", "sparkle", "petal"];
+    const kinds = ["heart", "star", "leaf", "bubble", "rect"];
     for (let i = 0; i < amount; i++) {
-      const angle = isCelebration
-        ? -Math.PI / 2 + (Math.random() - 0.5) * 2.35
+      const angle = big
+        ? -Math.PI / 2 + (Math.random() - 0.5) * 2.4
         : Math.random() * Math.PI * 2;
-      const speed = isCelebration
-        ? 3.8 + Math.random() * 8.5
-        : 1.4 + Math.random() * 4.4;
-      const kind = kinds[Math.floor(Math.random() * kinds.length)];
+      const spd = big ? 4 + Math.random() * 8.5 : 1.8 + Math.random() * 4.4;
       confetti.push({
-        kind,
-        x: originX,
-        y: originY,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - (isCelebration ? 1.8 : 0.6),
-        gravity:
-          kind === "sparkle"
-            ? 0.035
-            : isCelebration
-            ? 0.1
-            : 0.04,
+        kind: kinds[Math.floor(Math.random() * kinds.length)],
+        x: ox,
+        y: oy,
+        vx: Math.cos(angle) * spd,
+        vy: Math.sin(angle) * spd - (big ? 2.2 : 0.6),
+        gravity: big ? 0.11 : 0.045,
         drag: 0.982,
-        size: isCelebration ? 6 + Math.random() * 6 : 3.5 + Math.random() * 4,
-        color:
-          ROMANTIC_PALETTE[Math.floor(Math.random() * ROMANTIC_PALETTE.length)],
+        size: big ? 6.5 + Math.random() * 6 : 4 + Math.random() * 4,
+        color: POND_PALETTE[Math.floor(Math.random() * POND_PALETTE.length)],
         alpha: 1,
-        decay: isCelebration ? 0.0072 : 0.017,
+        decay: big ? 0.0075 : 0.018,
         rot: Math.random() * Math.PI * 2,
         vRot: (Math.random() - 0.5) * 0.18,
       });
     }
   }
 
-  function drawPetal(x, y, size, rot, color, alpha) {
-    ctx2d.save();
-    ctx2d.translate(x, y);
-    ctx2d.rotate(rot);
-    ctx2d.globalAlpha = Math.max(0, alpha);
-    ctx2d.fillStyle = color;
-    ctx2d.beginPath();
-    ctx2d.moveTo(0, -size);
-    ctx2d.bezierCurveTo(size * 0.9, -size * 0.4, size * 0.75, size * 0.9, 0, size);
-    ctx2d.bezierCurveTo(-size * 0.75, size * 0.9, -size * 0.9, -size * 0.4, 0, -size);
-    ctx2d.fill();
-    ctx2d.restore();
+  function drawCuteLeaf(ctx, x, y, s, rot, color, alpha) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.globalAlpha = Math.max(0, alpha);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, -s);
+    ctx.quadraticCurveTo(s, -s * 0.3, s * 0.7, s * 0.6);
+    ctx.quadraticCurveTo(0, s * 1.1, 0, s);
+    ctx.quadraticCurveTo(-s, s * 0.3, 0, -s);
+    ctx.fill();
+    ctx.restore();
   }
 
-  function drawSparkle(x, y, size, rot, color, alpha) {
-    ctx2d.save();
-    ctx2d.translate(x, y);
-    ctx2d.rotate(rot);
-    ctx2d.globalAlpha = Math.max(0, alpha);
-    ctx2d.fillStyle = color;
-    ctx2d.beginPath();
+  function drawCuteHeart(ctx, x, y, s, rot, color, alpha) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.globalAlpha = Math.max(0, alpha);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    const k = s * 0.62;
+    ctx.moveTo(0, k * 0.35);
+    ctx.bezierCurveTo(-k, -k * 0.45, -k * 1.15, k * 0.72, 0, k * 1.3);
+    ctx.bezierCurveTo(k * 1.15, k * 0.72, k, -k * 0.45, 0, k * 0.35);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCuteStar(ctx, x, y, s, rot, color, alpha) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.globalAlpha = Math.max(0, alpha);
+    ctx.fillStyle = color;
+    ctx.beginPath();
     for (let i = 0; i < 4; i++) {
       const a = (i * Math.PI) / 2;
       const b = a + Math.PI / 4;
-      const ox = Math.cos(a) * size;
-      const oy = Math.sin(a) * size;
-      const ix = Math.cos(b) * (size * 0.28);
-      const iy = Math.sin(b) * (size * 0.28);
-      if (i === 0) ctx2d.moveTo(ox, oy);
-      else ctx2d.lineTo(ox, oy);
-      ctx2d.lineTo(ix, iy);
+      const ox = Math.cos(a) * s;
+      const oy = Math.sin(a) * s;
+      const ix = Math.cos(b) * s * 0.32;
+      const iy = Math.sin(b) * s * 0.32;
+      if (i === 0) ctx.moveTo(ox, oy);
+      else ctx.lineTo(ox, oy);
+      ctx.lineTo(ix, iy);
     }
-    ctx2d.closePath();
-    ctx2d.fill();
-    ctx2d.restore();
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 
-  function drawMiniHeart(x, y, size, rot, color, alpha) {
-    ctx2d.save();
-    ctx2d.translate(x, y);
-    ctx2d.rotate(rot);
-    ctx2d.globalAlpha = Math.max(0, alpha);
-    ctx2d.fillStyle = color;
-    ctx2d.beginPath();
-    const s = size * 0.62;
-    ctx2d.moveTo(0, s * 0.35);
-    ctx2d.bezierCurveTo(-s, -s * 0.4, -s * 1.1, s * 0.7, 0, s * 1.25);
-    ctx2d.bezierCurveTo(s * 1.1, s * 0.7, s, -s * 0.4, 0, s * 0.35);
-    ctx2d.fill();
-    ctx2d.restore();
+  function drawBubble(ctx, x, y, r, alpha) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, alpha);
+    ctx.strokeStyle = "#59BE74";
+    ctx.fillStyle = "rgba(255, 255, 255, 0.52)";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.beginPath();
+    ctx.arc(x - r * 0.32, y - r * 0.32, r * 0.24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
 
-  function renderCanvas() {
+  function renderAmbientLoop() {
     ctx2d.clearRect(0, 0, window.innerWidth, window.innerHeight);
 
-    // 1. Ambient drifting petals, rising hearts & twinkling sparkles
-    for (let i = 0; i < particles.length; i++) {
-      const p = particles[i];
-      p.swayPhase += p.swaySpeed;
-      p.x += p.vx + Math.sin(p.swayPhase) * 0.45;
+    for (let i = 0; i < ambientParticles.length; i++) {
+      const p = ambientParticles[i];
+      p.phase += p.speed;
+      p.x += p.vx + Math.sin(p.phase) * 0.42;
       p.y += p.vy;
       p.rot += p.vRot;
 
-      if (p.vy > 0 && p.y > window.innerHeight + 20) {
-        p.y = -20;
+      if (p.vy > 0 && p.y > window.innerHeight + 24) {
+        p.y = -24;
         p.x = Math.random() * window.innerWidth;
-      } else if (p.vy < 0 && p.y < -20) {
-        p.y = window.innerHeight + 20;
+      } else if (p.vy < 0 && p.y < -24) {
+        p.y = window.innerHeight + 24;
         p.x = Math.random() * window.innerWidth;
       }
-      if (p.x < -20) p.x = window.innerWidth + 20;
-      if (p.x > window.innerWidth + 20) p.x = -20;
+      if (p.x < -24) p.x = window.innerWidth + 24;
+      if (p.x > window.innerWidth + 24) p.x = -24;
 
-      const twinkle =
-        p.kind === "sparkle"
-          ? p.alpha * (0.45 + 0.55 * Math.sin(p.swayPhase * 2.2))
-          : p.alpha;
-      const color = `${p.colorBase}1)`;
-
-      if (p.kind === "petal") {
-        drawPetal(p.x, p.y, p.size, p.rot, color, twinkle);
-      } else if (p.kind === "heart") {
-        drawMiniHeart(p.x, p.y, p.size, Math.sin(p.swayPhase) * 0.25, color, twinkle);
-      } else {
-        drawSparkle(p.x, p.y, p.size, p.rot, color, twinkle);
+      if (p.kind === "bubble") drawBubble(ctx2d, p.x, p.y, p.size, p.alpha);
+      else if (p.kind === "leaf")
+        drawCuteLeaf(ctx2d, p.x, p.y, p.size, p.rot, p.color, p.alpha);
+      else if (p.kind === "heart")
+        drawCuteHeart(ctx2d, p.x, p.y, p.size, Math.sin(p.phase) * 0.2, p.color, p.alpha);
+      else {
+        const tw = p.alpha * (0.45 + 0.55 * Math.sin(p.phase * 2));
+        drawCuteStar(ctx2d, p.x, p.y, p.size, p.rot, p.color, tw);
       }
     }
 
-    // 2. Expanding shockwave rings
-    for (let i = shockwaves.length - 1; i >= 0; i--) {
-      const s = shockwaves[i];
-      s.r += 7.5;
-      s.alpha *= 0.93;
-      if (s.alpha < 0.02 || s.r > s.maxR) {
-        shockwaves.splice(i, 1);
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const r = ripples[i];
+      r.r += 7;
+      r.alpha *= 0.92;
+      if (r.alpha < 0.03 || r.r > r.maxR) {
+        ripples.splice(i, 1);
         continue;
       }
       ctx2d.beginPath();
-      ctx2d.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-      ctx2d.strokeStyle = `${s.color}${s.alpha})`;
+      ctx2d.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+      ctx2d.strokeStyle = `${r.color}${r.alpha})`;
       ctx2d.lineWidth = 3;
       ctx2d.stroke();
     }
 
-    // 3. Burst confetti, petals, hearts & sparkles
     for (let i = confetti.length - 1; i >= 0; i--) {
       const c = confetti[i];
       c.vx *= c.drag;
@@ -443,45 +488,49 @@
         continue;
       }
 
-      if (c.kind === "heart") {
-        drawMiniHeart(c.x, c.y, c.size, c.rot, c.color, c.alpha);
-      } else if (c.kind === "petal") {
-        drawPetal(c.x, c.y, c.size * 0.9, c.rot, c.color, c.alpha);
-      } else if (c.kind === "sparkle") {
-        drawSparkle(c.x, c.y, c.size * 0.85, c.rot, c.color, c.alpha);
-      } else {
+      if (c.kind === "heart")
+        drawCuteHeart(ctx2d, c.x, c.y, c.size, c.rot, c.color, c.alpha);
+      else if (c.kind === "star")
+        drawCuteStar(ctx2d, c.x, c.y, c.size, c.rot, c.color, c.alpha);
+      else if (c.kind === "leaf")
+        drawCuteLeaf(ctx2d, c.x, c.y, c.size, c.rot, c.color, c.alpha);
+      else if (c.kind === "bubble")
+        drawBubble(ctx2d, c.x, c.y, c.size * 0.7, c.alpha);
+      else {
         ctx2d.save();
         ctx2d.translate(c.x, c.y);
         ctx2d.rotate(c.rot);
         ctx2d.globalAlpha = Math.max(0, c.alpha);
         ctx2d.fillStyle = c.color;
-        ctx2d.fillRect(-c.size / 2, -c.size / 3, c.size, c.size * 0.55);
+        ctx2d.fillRect(-c.size / 2, -c.size / 3, c.size, c.size * 0.65);
         ctx2d.restore();
       }
     }
 
-    animFrameId = requestAnimationFrame(renderCanvas);
+    requestAnimationFrame(renderAmbientLoop);
   }
 
   function startCelebrationShower() {
     if (reducedMotion || ambientShowerTimer) return;
     ambientShowerTimer = window.setInterval(() => {
       if (screens.celebration.hidden) return;
-      const sideX = Math.random() > 0.5 ? window.innerWidth * 0.14 : window.innerWidth * 0.86;
-      burstParticles(sideX, window.innerHeight * 0.18, 12, true);
-    }, 3800);
+      const sx =
+        Math.random() > 0.5
+          ? window.innerWidth * 0.14
+          : window.innerWidth * 0.86;
+      burstConfetti(sx, window.innerHeight * 0.14, 10, true);
+    }, 4200);
   }
 
-  // Gentle tap-anywhere pastel sparkle burst
+  // Playful pond tap sparkle anywhere
   document.addEventListener("pointerdown", (e) => {
-    if (reducedMotion) return;
-    if (!cameraModal.hidden) return;
+    if (reducedMotion || !cameraModal.hidden || !slotSheetModal.hidden) return;
     if (e.target.closest("input, textarea, select")) return;
-    burstParticles(e.clientX, e.clientY, 6, false);
+    burstConfetti(e.clientX, e.clientY, 5, false);
   });
 
   // =========================================================================
-  // HELPERS & STATE STORAGE
+  // HELPERS & LOCAL STORAGE
   // =========================================================================
   function showToast(message) {
     toastEl.textContent = message;
@@ -497,21 +546,18 @@
       const el = screens[key];
       if (key === name) {
         el.hidden = false;
-        requestAnimationFrame(() => {
-          el.classList.add("active");
-        });
+        requestAnimationFrame(() => el.classList.add("active"));
       } else {
         el.classList.remove("active");
         el.hidden = true;
       }
     });
-
     progressBar.hidden = name !== "letter";
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function updateProgress(step) {
-    const chapters = ["Chapter I", "Chapter II", "Chapter III", "For You"];
+    const chapters = ["Lily Pad I", "Lily Pad II", "Lily Pad III", "For You"];
     letterChapter.textContent = chapters[step - 1] || "For You";
     progressDots.forEach((dot, idx) => {
       dot.classList.remove("active", "done");
@@ -523,7 +569,9 @@
   function loadSavedState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? JSON.parse(raw) : null;
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return normalizeRecord(parsed);
     } catch {
       return null;
     }
@@ -532,8 +580,9 @@
   function saveState(state) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      return true;
     } catch {
-      // Storage disabled — continue gracefully in memory
+      return false;
     }
   }
 
@@ -568,8 +617,49 @@
     return sender ? `${recipient} & ${sender}` : `${recipient} ♥`;
   }
 
+  function getShortStripTitle() {
+    const first = (cfg.recipientName || "Fourtyia").split(" ")[0];
+    const sender = (cfg.senderName || "").trim();
+    return sender ? `${first} & ${sender}` : `${first} ♥`;
+  }
+
+  function normalizeRecord(rec) {
+    if (!rec) return null;
+    const strip = rec.photostrip || {};
+    return {
+      acceptedAt: rec.acceptedAt || new Date().toISOString(),
+      choice: rec.choice || "Yes",
+      dateIdea: rec.dateIdea || "",
+      photos: Array.isArray(rec.photos)
+        ? rec.photos.slice(0, 4)
+        : [null, null, null, null],
+      photostrip: {
+        layout: strip.layout || pbDefaults.layout || "strip3",
+        theme: strip.theme || pbDefaults.theme || "matcha",
+        filter: strip.filter || pbDefaults.filter || "normal",
+        stickers: strip.stickers || pbDefaults.stickers || "frogs",
+        title:
+          typeof strip.title === "string"
+            ? strip.title
+            : getShortStripTitle(),
+        caption:
+          typeof strip.caption === "string"
+            ? strip.caption
+            : `Our Day One · Answered "${rec.choice || "Yes"}"`,
+        showDate:
+          typeof strip.showDate === "boolean"
+            ? strip.showDate
+            : pbDefaults.showDate !== false,
+        showDateIdea:
+          typeof strip.showDateIdea === "boolean"
+            ? strip.showDateIdea
+            : pbDefaults.showDateIdea !== false,
+      },
+    };
+  }
+
   // =========================================================================
-  // HYDRATE CONFIG CONTENT
+  // HYDRATE CONFIG
   // =========================================================================
   function hydrateConfig() {
     const recipient = cfg.recipientName || "Fourtyia Arteuary";
@@ -578,7 +668,7 @@
 
     document.title = `For ${recipient}`;
     document.getElementById("envelope-tag").textContent =
-      cfg.envelopeTag || "A quiet confession";
+      cfg.envelopeTag || "A ribbit confession";
     document.getElementById("envelope-recipient").textContent = recipient;
     document.getElementById("letter-to-pill").textContent = `To ${recipient}`;
 
@@ -602,12 +692,11 @@
 
     psNoteText.textContent =
       cfg.psNote ||
-      "I meant every single word. Thank you for letting me finally say this out loud—and for making today my favorite date.";
-    polaroidPrompt.textContent =
-      cfg.photoPrompt || "Capture our Day One moment";
+      "I meant every single word. Thank you for making today my favorite date.";
+    photoboxTitleEl.textContent =
+      cfg.photoPrompt || "Frog Photobox · Our Day One";
     keepsakeCouple.textContent = getCoupleLine();
 
-    // Render date ideas
     const ideas = cfg.dateIdeas || [
       "Coffee & long walk",
       "Dinner together",
@@ -627,7 +716,7 @@
   }
 
   // =========================================================================
-  // SCREEN 1 -> SCREEN 2: BREAK WAX SEAL & OPEN ENVELOPE
+  // SCREEN 1 -> SCREEN 2: OPEN ENVELOPE
   // =========================================================================
   function handleOpenEnvelope() {
     if (envelopeEl.classList.contains("opened")) return;
@@ -637,15 +726,16 @@
     const rect = openSealBtn.getBoundingClientRect();
     const ox = rect.left + rect.width / 2;
     const oy = rect.top + rect.height / 2;
-    addShockwave(ox, oy, "rgba(224, 87, 124, ");
-    setTimeout(() => addShockwave(ox, oy, "rgba(207, 147, 62, "), 140);
-    burstParticles(ox, oy, 48, true);
-    soundEngine.playChord([293.66, 369.99, 440.0, 587.33], 0.08, 0.028);
+    addRipple(ox, oy, "rgba(89, 190, 116, ");
+    setTimeout(() => addRipple(ox, oy, "rgba(255, 148, 168, "), 150);
+    burstConfetti(ox, oy, 46, true);
+    soundEngine.playRibbitPop();
+    soundEngine.playChord([329.63, 392.0, 493.88, 659.25], 0.08, 0.025);
 
     setTimeout(() => {
       showScreen("letter");
       updateProgress(1);
-    }, 950);
+    }, 900);
   }
 
   openSealBtn.addEventListener("click", handleOpenEnvelope);
@@ -668,7 +758,7 @@
     interact2.hidden = false;
     requestAnimationFrame(() => beat2.classList.add("visible"));
     updateProgress(2);
-    soundEngine.playNote(392.0, 0, 1.4, 0.024);
+    soundEngine.playRibbitPop();
     setTimeout(() => {
       beat2.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 120);
@@ -680,14 +770,13 @@
     if (val >= 76) {
       ribbonInput.value = 100;
       ribbonFill.style.width = "100%";
-      ribbonLabel.textContent = "Unfolded ♥";
+      ribbonLabel.textContent = "Ribbit! ♥";
       revealBeat2();
     }
   });
 
   tapStep1Btn.addEventListener("click", revealBeat2);
 
-  // Beat 2 -> Beat 3: Press & Hold with forgiving 2-tap fallback
   let holdRaf = null;
   let holdStart = 0;
   let quickTapCount = 0;
@@ -707,7 +796,7 @@
     interact3.hidden = false;
     requestAnimationFrame(() => beat3.classList.add("visible"));
     updateProgress(3);
-    soundEngine.playNote(440.0, 0, 1.5, 0.024);
+    soundEngine.playNote(523.25, 0, 0.9, 0.028, "triangle");
     setTimeout(() => {
       beat3.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 120);
@@ -723,18 +812,16 @@
     let lastSpark = 0;
 
     function tick(now) {
-      const elapsed = now - holdStart;
-      const ratio = elapsed / HOLD_DURATION;
+      const ratio = (now - holdStart) / HOLD_DURATION;
       setHoldProgress(ratio);
       if (now - lastSpark > 140) {
         lastSpark = now;
         const r = holdSilenceBtn.getBoundingClientRect();
-        burstParticles(r.left + 32, r.top + r.height / 2, 3, false);
+        burstConfetti(r.left + 32, r.top + r.height / 2, 3, false);
       }
       if (ratio >= 1) {
         const r = holdSilenceBtn.getBoundingClientRect();
-        addShockwave(r.left + r.width / 2, r.top + r.height / 2, "rgba(179, 136, 235, ");
-        burstParticles(r.left + r.width / 2, r.top + r.height / 2, 18, false);
+        addRipple(r.left + r.width / 2, r.top + r.height / 2, "rgba(255, 148, 168, ");
         revealBeat3();
       } else {
         holdRaf = requestAnimationFrame(tick);
@@ -749,8 +836,6 @@
     holdSilenceBtn.classList.remove("holding");
     const elapsed = performance.now() - holdStart;
     cancelAnimationFrame(holdRaf);
-
-    // If user quickly taps twice instead of holding, allow smoothly
     if (elapsed < 260) {
       quickTapCount += 1;
       if (quickTapCount >= 2) {
@@ -769,7 +854,6 @@
   holdSilenceBtn.addEventListener("keydown", startHold);
   holdSilenceBtn.addEventListener("keyup", cancelHold);
 
-  // Beat 3 -> Beat 4: Reveal The Question
   function revealBeat4() {
     if (step3Done) return;
     step3Done = true;
@@ -777,14 +861,9 @@
     beat4.hidden = false;
     requestAnimationFrame(() => beat4.classList.add("visible"));
     updateProgress(4);
-    const qr = beat4.getBoundingClientRect();
-    addShockwave(
-      window.innerWidth / 2,
-      Math.max(180, Math.min(window.innerHeight - 160, qr.top + 80)),
-      "rgba(242, 201, 107, "
-    );
-    burstParticles(window.innerWidth / 2, window.innerHeight * 0.55, 26, true);
-    soundEngine.playChord([261.63, 329.63, 392.0, 523.25], 0.1, 0.025);
+    addRipple(window.innerWidth / 2, window.innerHeight * 0.55, "rgba(255, 224, 102, ");
+    burstConfetti(window.innerWidth / 2, window.innerHeight * 0.58, 28, true);
+    soundEngine.playChord([349.23, 440.0, 523.25, 698.46], 0.08, 0.024);
     setTimeout(() => {
       beat4.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 150);
@@ -793,14 +872,10 @@
   revealQuestionBtn.addEventListener("click", revealBeat4);
 
   // =========================================================================
-  // SCREEN 3: OFFICIAL RELATIONSHIP DATE CELEBRATION
+  // SCREEN 3: CELEBRATION & DATE COUNTER
   // =========================================================================
-  let currentRecord = null;
-
   function updateLiveCounter(startIso) {
-    const startMs = new Date(startIso).getTime();
-    const diff = Math.max(0, Date.now() - startMs);
-
+    const diff = Math.max(0, Date.now() - new Date(startIso).getTime());
     const totalSec = Math.floor(diff / 1000);
     const days = Math.floor(totalSec / 86400);
     const hours = Math.floor((totalSec % 86400) / 3600);
@@ -821,41 +896,37 @@
   }
 
   function updateShareLinks(record) {
-    const dateObj = new Date(record.acceptedAt);
-    const dateStr = formatOfficialDate(dateObj);
+    const dateStr = formatOfficialDate(new Date(record.acceptedAt));
     const couple = getCoupleLine();
     const ideaText = record.dateIdea
       ? ` First date idea: ${record.dateIdea}.`
       : "";
-
-    const msg = `Hey! I answered "${record.choice}" — we’re officially together since ${dateStr}! (${couple})${ideaText} ♥`;
+    const msg = `Ribbit! I answered "${record.choice}" — we’re officially together since ${dateStr}! (${couple})${ideaText} 🐸♥`;
 
     const waNumber = (cfg.whatsappNumber || "").replace(/\D/g, "");
     if (waNumber) {
       whatsappBtn.hidden = false;
-      whatsappBtn.href = `https://wa.me/${waNumber}?text=${encodeURIComponent(
-        msg
-      )}`;
+      whatsappBtn.href = `https://wa.me/${waNumber}?text=${encodeURIComponent(msg)}`;
     } else {
       whatsappBtn.hidden = true;
     }
-
     copyReplyBtn.dataset.message = msg;
   }
 
   function selectDateIdea(idea) {
     if (!currentRecord) return;
-    currentRecord.dateIdea =
-      currentRecord.dateIdea === idea ? "" : idea;
+    currentRecord.dateIdea = currentRecord.dateIdea === idea ? "" : idea;
     saveState(currentRecord);
     renderDateIdeaSelection(currentRecord.dateIdea);
     updateShareLinks(currentRecord);
+    renderPhotostrip();
     if (currentRecord.dateIdea) {
-      const activeChip = dateChipsContainer.querySelector(".date-chip.selected");
-      if (activeChip) {
-        const r = activeChip.getBoundingClientRect();
-        burstParticles(r.left + r.width / 2, r.top + r.height / 2, 16, true);
+      const chip = dateChipsContainer.querySelector(".date-chip.selected");
+      if (chip) {
+        const r = chip.getBoundingClientRect();
+        burstConfetti(r.left + r.width / 2, r.top + r.height / 2, 16, true);
       }
+      soundEngine.playRibbitPop();
     }
   }
 
@@ -864,7 +935,6 @@
     chips.forEach((chip) => {
       chip.classList.toggle("selected", chip.dataset.idea === selectedIdea);
     });
-
     if (selectedIdea) {
       keepsakeSelectedDate.hidden = false;
       keepsakeDateIdeaLabel.textContent = selectedIdea;
@@ -875,20 +945,26 @@
   }
 
   function renderCelebration(record, shouldBurst) {
-    currentRecord = record;
-    const dateObj = new Date(record.acceptedAt);
+    currentRecord = normalizeRecord(record);
+    const dateObj = new Date(currentRecord.acceptedAt);
 
-    celebrationAnswerNote.textContent = `You answered "${record.choice}" — and made today unforgettable.`;
+    celebrationAnswerNote.textContent = `You answered "${currentRecord.choice}" — hoppy together from today!`;
     officialDateText.textContent = formatOfficialDate(dateObj);
     officialTimeText.textContent = formatWeekdayTime(dateObj);
-    renderDayOnePhoto(record);
-    renderDateIdeaSelection(record.dateIdea || "");
-    updateShareLinks(record);
+    renderDateIdeaSelection(currentRecord.dateIdea || "");
+    updateShareLinks(currentRecord);
+
+    // Sync photobox controls with state
+    syncPhotoboxControls();
+    preloadCachedPhotos(() => {
+      renderPhotostrip();
+      renderSlotUI();
+    });
 
     if (counterTimer) clearInterval(counterTimer);
-    updateLiveCounter(record.acceptedAt);
+    updateLiveCounter(currentRecord.acceptedAt);
     counterTimer = setInterval(
-      () => updateLiveCounter(record.acceptedAt),
+      () => updateLiveCounter(currentRecord.acceptedAt),
       1000
     );
 
@@ -898,38 +974,39 @@
     if (shouldBurst) {
       soundEngine.playCelebration();
       const cx = window.innerWidth / 2;
-      const cy = window.innerHeight * 0.42;
-      addShockwave(cx, cy, "rgba(224, 87, 124, ");
-      burstParticles(cx, cy, 85, true);
+      const cy = window.innerHeight * 0.4;
+      addRipple(cx, cy, "rgba(89, 190, 116, ");
+      burstConfetti(cx, cy, 80, true);
       setTimeout(() => {
-        addShockwave(cx * 0.5, cy * 0.85, "rgba(242, 201, 107, ");
-        burstParticles(cx * 0.48, cy * 0.82, 50, true);
+        addRipple(cx * 0.5, cy * 0.9, "rgba(255, 224, 102, ");
+        burstConfetti(cx * 0.45, cy * 0.8, 45, true);
       }, 240);
       setTimeout(() => {
-        addShockwave(cx * 1.5, cy * 0.85, "rgba(179, 136, 235, ");
-        burstParticles(cx * 1.52, cy * 0.82, 50, true);
+        addRipple(cx * 1.5, cy * 0.9, "rgba(255, 148, 168, ");
+        burstConfetti(cx * 1.55, cy * 0.8, 45, true);
       }, 480);
     }
   }
 
-  if (celebratesBurstBtn) {
-    celebratesBurstBtn.addEventListener("click", () => {
-      const r = celebratesBurstBtn.getBoundingClientRect();
-      const ox = r.left + r.width / 2;
-      const oy = r.top + r.height / 2;
-      addShockwave(ox, oy, "rgba(224, 87, 124, ");
-      burstParticles(ox, oy, 48, true);
-      soundEngine.playNote(587.33, 0, 1.0, 0.024);
-    });
-  }
+  celebrateBurstBtn.addEventListener("click", () => {
+    const r = celebrateBurstBtn.getBoundingClientRect();
+    const ox = r.left + r.width / 2;
+    const oy = r.top + r.height / 2;
+    addRipple(ox, oy, "rgba(255, 148, 168, ");
+    burstConfetti(ox, oy, 44, true);
+    soundEngine.playRibbitPop();
+  });
 
   function handleAnswer(choice) {
     const existing = loadSavedState();
-    const record = existing || {
-      acceptedAt: new Date().toISOString(),
-      choice,
-      dateIdea: "",
-    };
+    const record =
+      existing ||
+      normalizeRecord({
+        acceptedAt: new Date().toISOString(),
+        choice,
+        dateIdea: "",
+        photos: [null, null, null, null],
+      });
     saveState(record);
     renderCelebration(record, true);
   }
@@ -939,33 +1016,28 @@
     handleAnswer(btnSure.dataset.choice)
   );
 
-  // Copy Reply Button
   copyReplyBtn.addEventListener("click", async () => {
     const text =
       copyReplyBtn.dataset.message ||
-      `Officially together since ${officialDateText.textContent} ♥`;
+      `Officially together since ${officialDateText.textContent} 🐸♥`;
     try {
       await navigator.clipboard.writeText(text);
       showToast("Copied! Ready to send ♥");
     } catch {
-      showToast("Screenshot this card to save & share ♥");
+      showToast("Screenshot or save the 9:16 photostrip!");
     }
   });
 
-  // Secret P.S. Drawer
   psToggleBtn.addEventListener("click", () => {
     const expanded = psToggleBtn.getAttribute("aria-expanded") === "true";
     psToggleBtn.setAttribute("aria-expanded", String(!expanded));
     psContent.hidden = expanded;
   });
 
-  // Read Letter Again (without resetting official date)
   rereadBtn.addEventListener("click", () => {
-    isReviewMode = true;
     step1Done = true;
     step2Done = true;
     step3Done = true;
-
     [beat1, beat2, beat3, beat4].forEach((b) => {
       b.hidden = false;
       b.classList.add("visible");
@@ -975,99 +1047,880 @@
     interact3.hidden = true;
     updateProgress(4);
 
-    // Swap buttons cleanly in review mode to return to keepsake
     const choiceZone = document.querySelector(".choice-zone");
     if (choiceZone && currentRecord && !document.getElementById("back-to-day-one")) {
       const dateStr = formatOfficialDate(new Date(currentRecord.acceptedAt));
-      choiceZone.dataset.originalHtml = choiceZone.innerHTML;
       choiceZone.innerHTML = `
         <p class="choice-whisper">Answered "${currentRecord.choice}" on ${dateStr}</p>
         <button type="button" class="review-back-btn" id="back-to-day-one">
-          Back to Our Day One ♥
+          Back to Our Day One &amp; Photobox ♥
         </button>
       `;
       document
         .getElementById("back-to-day-one")
-        .addEventListener("click", () => {
-          showScreen("celebration");
-        });
+        .addEventListener("click", () => showScreen("celebration"));
     }
-
     showScreen("letter");
   });
-
-  // Reset Preview (useful while testing before sharing QR)
-  function resetAll() {
-    clearSavedState();
-    window.location.href = window.location.pathname;
-  }
 
   resetDemoBtn.addEventListener("click", () => {
     if (
       window.confirm(
-        "Reset this preview back to the sealed envelope? (Use this after testing before sharing the QR code.)"
+        "Reset this preview back to the frog envelope? (Use this after testing before sharing the QR code.)"
       )
     ) {
-      resetAll();
+      clearSavedState();
+      window.location.href = window.location.pathname;
     }
   });
 
   // =========================================================================
-  // DAY ONE POLAROID PHOTO BOOTH (Live Camera + Gallery + 4:3 Compression)
+  // FROG PHOTOBOX STUDIO — EXACT 9:16 PORTRAIT PHOTOSTRIP (1080 x 1920)
   // =========================================================================
-  let cameraStream = null;
-  let cameraFacing = "user";
-  let countdownTimerId = null;
+  const STRIP_W = 1080;
+  const STRIP_H = 1920;
 
-  function renderDayOnePhoto(record) {
-    if (record && record.photoDataUrl) {
-      polaroidEmpty.hidden = true;
-      polaroidFilled.hidden = false;
-      dayOnePhotoImg.src = record.photoDataUrl;
-      const dateStr = formatOfficialDate(new Date(record.acceptedAt));
-      polaroidCaption.textContent = `Day One · ${dateStr}`;
-    } else {
-      polaroidEmpty.hidden = false;
-      polaroidFilled.hidden = true;
-      dayOnePhotoImg.removeAttribute("src");
-    }
+  const STRIP_THEMES = {
+    matcha: {
+      bgTop: "#CBEFBC",
+      bgBottom: "#9FD89E",
+      pattern: "dots",
+      patternColor: "rgba(255, 255, 255, 0.45)",
+      pillBg: "#FFE066",
+      ink: "#223F2C",
+      subInk: "#356644",
+      cardMat: "#FFFDF6",
+      accent: "#FF94A8",
+    },
+    pond: {
+      bgTop: "#BCEEE5",
+      bgBottom: "#86D8CC",
+      pattern: "ripples",
+      patternColor: "rgba(255, 255, 255, 0.36)",
+      pillBg: "#FFF5BE",
+      ink: "#1E4340",
+      subInk: "#2D6A63",
+      cardMat: "#FFFFFF",
+      accent: "#70D386",
+    },
+    gingham: {
+      bgTop: "#DDF5D2",
+      bgBottom: "#C4ECB7",
+      pattern: "gingham",
+      patternColor: "rgba(112, 204, 128, 0.28)",
+      pillBg: "#FFE6EE",
+      ink: "#223F2C",
+      subInk: "#3D6C4B",
+      cardMat: "#FFFDF8",
+      accent: "#FFE066",
+    },
+    cream: {
+      bgTop: "#FFFBE6",
+      bgBottom: "#FCEEC0",
+      pattern: "dots",
+      patternColor: "rgba(112, 211, 134, 0.25)",
+      pillBg: "#A8E6A3",
+      ink: "#2A402E",
+      subInk: "#52704D",
+      cardMat: "#FFFFFF",
+      accent: "#FF94A8",
+    },
+    berry: {
+      bgTop: "#D4F3C8",
+      bgBottom: "#FFD9E5",
+      pattern: "stripes",
+      patternColor: "rgba(255, 255, 255, 0.32)",
+      pillBg: "#FFE066",
+      ink: "#303D2D",
+      subInk: "#8A3F57",
+      cardMat: "#FFFDFC",
+      accent: "#FF84A1",
+    },
+  };
+
+  const PHOTO_FILTERS = {
+    normal: "none",
+    film: "contrast(0.95) saturate(1.1) brightness(1.05) sepia(0.08)",
+    mint: "brightness(1.04) saturate(0.92) hue-rotate(8deg) contrast(1.02)",
+    warm: "sepia(0.22) saturate(1.12) brightness(1.03)",
+    bw: "grayscale(1) contrast(1.08) brightness(1.04)",
+  };
+
+  function getSlotCount(layout) {
+    return layout === "strip3" ? 3 : 4;
   }
 
-  function savePhotoDataUrl(dataUrl) {
-    if (!currentRecord) return;
-    currentRecord.photoDataUrl = dataUrl;
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(currentRecord));
-    } catch {
-      showToast("Photo added! (Save PNG to keep it permanently)");
+  function getLayoutRects(layout) {
+    if (layout === "strip3") {
+      // 3 crisp 3:2 landscape-ish frames centered with generous side sticker space
+      const w = 736;
+      const h = 468;
+      const x = (STRIP_W - w) / 2;
+      const startY = 232;
+      const gap = 30;
+      return [0, 1, 2].map((i) => ({ x, y: startY + i * (h + gap), w, h }));
     }
-    renderDayOnePhoto(currentRecord);
-    soundEngine.playNote(523.25, 0, 1.2, 0.025);
-    const rect = polaroidFilled.getBoundingClientRect();
-    burstParticles(
-      rect.left + rect.width / 2 || window.innerWidth / 2,
-      rect.top + 100 || window.innerHeight * 0.4,
-      24,
-      true
-    );
-    showToast("Moment captured on Our Day One ♥");
+    if (layout === "strip4") {
+      // 4 classic wide stacked photobooth frames
+      const w = 628;
+      const h = 352;
+      const x = (STRIP_W - w) / 2;
+      const startY = 218;
+      const gap = 22;
+      return [0, 1, 2, 3].map((i) => ({ x, y: startY + i * (h + gap), w, h }));
+    }
+    // 2x2 Grid with generous 3:4 portrait selfie ratio
+    const w = 446;
+    const h = 594;
+    const gapX = 28;
+    const gapY = 30;
+    const startX = (STRIP_W - (w * 2 + gapX)) / 2;
+    const startY = 342;
+    return [
+      { x: startX, y: startY, w, h },
+      { x: startX + w + gapX, y: startY, w, h },
+      { x: startX, y: startY + h + gapY, w, h },
+      { x: startX + w + gapX, y: startY + h + gapY, w, h },
+    ];
   }
 
-  function coverCropToDataUrl(source, srcW, srcH, mirrorX) {
-    const targetW = 800;
-    const targetH = 600;
-    const offscreen = document.createElement("canvas");
-    offscreen.width = targetW;
-    offscreen.height = targetH;
-    const g = offscreen.getContext("2d");
+  function roundRect(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+  }
 
-    const targetRatio = targetW / targetH;
+  function drawCoverImage(g, img, x, y, w, h) {
+    const srcW = img.naturalWidth || img.width;
+    const srcH = img.naturalHeight || img.height;
+    const targetRatio = w / h;
     const srcRatio = srcW / srcH;
-    let sx = 0;
-    let sy = 0;
-    let sw = srcW;
-    let sh = srcH;
+    let sx = 0,
+      sy = 0,
+      sw = srcW,
+      sh = srcH;
+    if (srcRatio > targetRatio) {
+      sw = srcH * targetRatio;
+      sx = (srcW - sw) / 2;
+    } else {
+      sh = srcW / targetRatio;
+      sy = (srcH - sh) / 2;
+    }
+    g.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+  }
 
+  // Vector Cartoon Frog Sticker Renderer for Canvas Photostrip
+  function drawCanvasFrog(g, cx, cy, size, rot, variant) {
+    g.save();
+    g.translate(cx, cy);
+    g.rotate(rot || 0);
+    const s = size / 100;
+    g.scale(s, s);
+
+    const bodyColor = variant === "mint" ? "#8FE0B5" : "#6CCB7F";
+    // Eye bumps
+    g.fillStyle = bodyColor;
+    g.strokeStyle = "#254530";
+    g.lineWidth = 6;
+    g.beginPath();
+    g.arc(-26, -24, 18, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+    g.beginPath();
+    g.arc(26, -24, 18, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+
+    // Head
+    g.beginPath();
+    g.ellipse(0, 6, 46, 32, 0, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+
+    // Belly / cheeks
+    g.fillStyle = "#EBFCE2";
+    g.beginPath();
+    g.ellipse(0, 16, 30, 16, 0, 0, Math.PI * 2);
+    g.fill();
+
+    // Eyes
+    g.fillStyle = "#FFFFFF";
+    g.beginPath();
+    g.arc(-26, -24, 10, 0, Math.PI * 2);
+    g.arc(26, -24, 10, 0, Math.PI * 2);
+    g.fill();
+
+    g.fillStyle = "#223F2C";
+    g.beginPath();
+    g.arc(-25, -23, 5.5, 0, Math.PI * 2);
+    g.arc(25, -23, 5.5, 0, Math.PI * 2);
+    g.fill();
+
+    g.fillStyle = "#FFFFFF";
+    g.beginPath();
+    g.arc(-23, -26, 2.2, 0, Math.PI * 2);
+    g.arc(27, -26, 2.2, 0, Math.PI * 2);
+    g.fill();
+
+    // Rosy Blush
+    g.fillStyle = "#FF94A8";
+    g.beginPath();
+    g.ellipse(-28, 8, 9, 5.5, 0, 0, Math.PI * 2);
+    g.ellipse(28, 8, 9, 5.5, 0, 0, Math.PI * 2);
+    g.fill();
+
+    // Smile
+    g.strokeStyle = "#254530";
+    g.lineWidth = 5;
+    g.lineCap = "round";
+    g.beginPath();
+    g.moveTo(-14, 10);
+    g.quadraticCurveTo(0, 22, 14, 10);
+    g.stroke();
+
+    g.restore();
+  }
+
+  function drawCanvasDaisy(g, cx, cy, size, petalColor) {
+    g.save();
+    g.translate(cx, cy);
+    g.fillStyle = petalColor || "#FFFFFF";
+    g.strokeStyle = "#254530";
+    g.lineWidth = 3.5;
+    for (let i = 0; i < 6; i++) {
+      g.save();
+      g.rotate((i * Math.PI) / 3);
+      g.beginPath();
+      g.ellipse(0, -size * 0.45, size * 0.28, size * 0.36, 0, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      g.restore();
+    }
+    g.fillStyle = "#FFE066";
+    g.beginPath();
+    g.arc(0, 0, size * 0.28, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+    g.restore();
+  }
+
+  function drawCanvasLilyPad(g, cx, cy, size, rot) {
+    g.save();
+    g.translate(cx, cy);
+    g.rotate(rot || 0);
+    g.fillStyle = "#6CD080";
+    g.strokeStyle = "#254530";
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.arc(0, 0, size, 0.25, Math.PI * 2 - 0.32);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.restore();
+  }
+
+  function drawStripStickerHeart(g, cx, cy, size, rot, fill) {
+    g.save();
+    g.translate(cx, cy);
+    g.rotate(rot || 0);
+    g.fillStyle = fill || "#FF94A8";
+    g.strokeStyle = "#254530";
+    g.lineWidth = 4;
+    g.beginPath();
+    const s = size * 0.6;
+    g.moveTo(0, s * 0.35);
+    g.bezierCurveTo(-s, -s * 0.45, -s * 1.15, s * 0.7, 0, s * 1.28);
+    g.bezierCurveTo(s * 1.15, s * 0.7, s, -s * 0.45, 0, s * 0.35);
+    g.fill();
+    g.stroke();
+    g.restore();
+  }
+
+  function drawStripStar(g, cx, cy, size, rot, fill) {
+    g.save();
+    g.translate(cx, cy);
+    g.rotate(rot || 0);
+    g.fillStyle = fill || "#FFE066";
+    g.strokeStyle = "#254530";
+    g.lineWidth = 3.5;
+    g.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      const b = a + Math.PI / 4;
+      const ox = Math.cos(a) * size;
+      const oy = Math.sin(a) * size;
+      const ix = Math.cos(b) * size * 0.36;
+      const iy = Math.sin(b) * size * 0.36;
+      if (i === 0) g.moveTo(ox, oy);
+      else g.lineTo(ox, oy);
+      g.lineTo(ix, iy);
+    }
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.restore();
+  }
+
+  function drawStripBackground(g, theme) {
+    const grad = g.createLinearGradient(0, 0, STRIP_W, STRIP_H);
+    grad.addColorStop(0, theme.bgTop);
+    grad.addColorStop(1, theme.bgBottom);
+    g.fillStyle = grad;
+    g.fillRect(0, 0, STRIP_W, STRIP_H);
+
+    if (theme.pattern === "dots") {
+      g.fillStyle = theme.patternColor;
+      for (let y = 30; y < STRIP_H; y += 72) {
+        for (let x = 24; x < STRIP_W; x += 72) {
+          const ox = (Math.floor(y / 72) % 2) * 36;
+          g.beginPath();
+          g.arc(x + ox, y, 10, 0, Math.PI * 2);
+          g.fill();
+        }
+      }
+    } else if (theme.pattern === "gingham") {
+      g.fillStyle = theme.patternColor;
+      const step = 76;
+      for (let x = 0; x < STRIP_W; x += step * 2) {
+        g.fillRect(x, 0, step, STRIP_H);
+      }
+      for (let y = 0; y < STRIP_H; y += step * 2) {
+        g.fillRect(0, y, STRIP_W, step);
+      }
+    } else if (theme.pattern === "stripes") {
+      g.fillStyle = theme.patternColor;
+      for (let x = -STRIP_H; x < STRIP_W + STRIP_H; x += 96) {
+        g.save();
+        g.translate(x, 0);
+        g.rotate(Math.PI / 6);
+        g.fillRect(0, -STRIP_H, 36, STRIP_H * 3);
+        g.restore();
+      }
+    } else if (theme.pattern === "ripples") {
+      g.strokeStyle = theme.patternColor;
+      g.lineWidth = 5;
+      const centers = [
+        [180, 320, 90],
+        [920, 760, 110],
+        [160, 1340, 100],
+        [890, 1660, 95],
+      ];
+      centers.forEach(([cx, cy, r]) => {
+        g.beginPath();
+        g.arc(cx, cy, r, 0, Math.PI * 2);
+        g.stroke();
+        g.beginPath();
+        g.arc(cx, cy, r * 0.62, 0, Math.PI * 2);
+        g.stroke();
+      });
+    }
+
+    // Playful outer comic border frame
+    g.strokeStyle = "#254530";
+    g.lineWidth = 10;
+    roundRect(g, 28, 28, STRIP_W - 56, STRIP_H - 56, 44);
+    g.stroke();
+
+    g.strokeStyle = "rgba(255, 255, 255, 0.72)";
+    g.lineWidth = 4;
+    roundRect(g, 42, 42, STRIP_W - 84, STRIP_H - 84, 34);
+    g.stroke();
+  }
+
+  function drawStripStickers(g, pack, layout) {
+    if (pack === "minimal") return;
+
+    if (pack === "frogs") {
+      drawCanvasFrog(g, 118, 128, 92, -0.14);
+      drawCanvasFrog(g, STRIP_W - 118, 128, 92, 0.14, "mint");
+      if (layout === "strip3" || layout === "strip4") {
+        drawCanvasDaisy(g, 88, 600, 38, "#FFFFFF");
+        drawStripStar(g, STRIP_W - 88, 560, 32, 0.2, "#FFE066");
+        drawStripStickerHeart(g, 92, 1060, 44, -0.18, "#FF94A8");
+        drawCanvasDaisy(g, STRIP_W - 88, 1120, 36, "#FFE8F0");
+        drawCanvasLilyPad(g, 94, 1520, 44, -0.4);
+        drawCanvasFrog(g, STRIP_W - 102, 1545, 76, 0.16);
+      } else {
+        drawStripStar(g, 118, 268, 26, 0.2, "#FFE066");
+        drawStripStickerHeart(g, STRIP_W - 118, 268, 30, 0.15, "#FF94A8");
+        drawCanvasDaisy(g, 106, 1646, 36, "#FFFFFF");
+        drawCanvasFrog(g, STRIP_W - 114, 1646, 76, 0.14);
+      }
+    } else if (pack === "pond") {
+      drawCanvasLilyPad(g, 116, 126, 52, -0.35);
+      drawCanvasDaisy(g, STRIP_W - 112, 126, 42, "#FFFFFF");
+      if (layout === "strip3" || layout === "strip4") {
+        drawCanvasLilyPad(g, 92, 920, 46, 2.2);
+        drawCanvasDaisy(g, STRIP_W - 92, 940, 38, "#FFF4CC");
+      } else {
+        drawCanvasDaisy(g, 112, 268, 30, "#FFF4CC");
+        drawCanvasLilyPad(g, STRIP_W - 116, 268, 32, 2.1);
+      }
+      drawCanvasLilyPad(g, STRIP_W - 104, 1640, 48, 0.6);
+      drawCanvasDaisy(g, 104, 1642, 40, "#FFE6EE");
+    } else if (pack === "hearts") {
+      drawStripStickerHeart(g, 112, 126, 40, -0.2, "#FF94A8");
+      drawStripStar(g, STRIP_W - 112, 126, 36, 0.18, "#FFE066");
+      if (layout === "strip3" || layout === "strip4") {
+        drawStripStar(g, 88, 660, 30, -0.2, "#FFE066");
+        drawStripStickerHeart(g, STRIP_W - 88, 700, 34, 0.22, "#FF94A8");
+        drawStripStickerHeart(g, 88, 1340, 36, -0.15, "#FFC0D0");
+        drawStripStar(g, STRIP_W - 88, 1320, 34, 0.15, "#FFFFFF");
+      } else {
+        drawStripStar(g, 120, 268, 26, -0.2, "#FFE066");
+        drawStripStickerHeart(g, STRIP_W - 120, 268, 30, 0.22, "#FFC0D0");
+      }
+      drawStripStar(g, 106, 1646, 32, 0.1, "#FFE066");
+      drawStripStickerHeart(g, STRIP_W - 106, 1646, 38, -0.16, "#FF94A8");
+    }
+  }
+
+  function fitCanvasFontText(g, text, maxW, startSize, fontFamily, weight) {
+    let size = startSize;
+    while (size > 20) {
+      g.font = `${weight || 700} ${size}px ${fontFamily}`;
+      if (g.measureText(text).width <= maxW) break;
+      size -= 2;
+    }
+    return size;
+  }
+
+  function renderPhotostrip() {
+    if (!currentRecord) return;
+    const ps = currentRecord.photostrip;
+    const theme = STRIP_THEMES[ps.theme] || STRIP_THEMES.matcha;
+    const rects = getLayoutRects(ps.layout);
+    const filterStr = PHOTO_FILTERS[ps.filter] || "none";
+
+    // 1. Background & Cartoon Borders
+    drawStripBackground(stripCtx, theme);
+
+    // 2. Decorative Sticker Layer
+    drawStripStickers(stripCtx, ps.stickers, ps.layout);
+
+    // 3. Header Zone
+    stripCtx.textAlign = "center";
+    stripCtx.textBaseline = "middle";
+
+    // Pill tag
+    stripCtx.fillStyle = theme.pillBg;
+    stripCtx.strokeStyle = "#254530";
+    stripCtx.lineWidth = 4;
+    roundRect(stripCtx, STRIP_W / 2 - 148, 66, 296, 46, 23);
+    stripCtx.fill();
+    stripCtx.stroke();
+
+    stripCtx.fillStyle = theme.ink;
+    stripCtx.font = `700 22px "Fredoka", "Nunito", sans-serif`;
+    stripCtx.fillText("FROG PHOTOBOX", STRIP_W / 2, 90);
+
+    // Custom Header Title
+    const titleStr = (ps.title || getShortStripTitle()).trim();
+    fitCanvasFontText(
+      stripCtx,
+      titleStr,
+      700,
+      54,
+      `"Fredoka", "Nunito", sans-serif`,
+      700
+    );
+    stripCtx.fillStyle = theme.ink;
+    stripCtx.fillText(titleStr, STRIP_W / 2, 166);
+
+    // 4. Photo Slots
+    rects.forEach((r, idx) => {
+      const matPad = 14;
+      // Offset comic drop shadow
+      stripCtx.save();
+      stripCtx.fillStyle = "rgba(37, 69, 48, 0.24)";
+      roundRect(stripCtx, r.x + 8, r.y + 10, r.w, r.h, 24);
+      stripCtx.fill();
+      stripCtx.restore();
+
+      // White card mat + bold outline
+      stripCtx.fillStyle = theme.cardMat;
+      stripCtx.strokeStyle = "#254530";
+      stripCtx.lineWidth = 6;
+      roundRect(stripCtx, r.x, r.y, r.w, r.h, 22);
+      stripCtx.fill();
+      stripCtx.stroke();
+
+      // Inner photo region
+      const ix = r.x + matPad;
+      const iy = r.y + matPad;
+      const iw = r.w - matPad * 2;
+      const ih = r.h - matPad * 2;
+
+      const cachedImg = slotImageCache[idx];
+      if (currentRecord.photos[idx] && cachedImg && cachedImg.complete) {
+        stripCtx.save();
+        roundRect(stripCtx, ix, iy, iw, ih, 14);
+        stripCtx.clip();
+        stripCtx.filter = filterStr;
+        drawCoverImage(stripCtx, cachedImg, ix, iy, iw, ih);
+        stripCtx.filter = "none";
+        stripCtx.restore();
+      } else {
+        // Cute empty cartoon slot placeholder
+        stripCtx.save();
+        roundRect(stripCtx, ix, iy, iw, ih, 14);
+        stripCtx.fillStyle = "#EFFBEA";
+        stripCtx.fill();
+        stripCtx.setLineDash([14, 12]);
+        stripCtx.strokeStyle = "rgba(56, 141, 80, 0.45)";
+        stripCtx.lineWidth = 4;
+        stripCtx.stroke();
+        stripCtx.setLineDash([]);
+
+        drawCanvasFrog(stripCtx, ix + iw / 2, iy + ih / 2 - 22, 86, 0);
+        stripCtx.fillStyle = "#356644";
+        stripCtx.font = `700 30px "Fredoka", "Nunito", sans-serif`;
+        stripCtx.fillText(`Photo #${idx + 1}`, ix + iw / 2, iy + ih / 2 + 52);
+        stripCtx.fillStyle = "#6C8E75";
+        stripCtx.font = `600 22px "Nunito", sans-serif`;
+        stripCtx.fillText("Tap to add photo", ix + iw / 2, iy + ih / 2 + 88);
+        stripCtx.restore();
+      }
+
+      // Cute corner index badge
+      stripCtx.save();
+      stripCtx.fillStyle = idx % 2 === 0 ? "#FFE066" : "#FFADC0";
+      stripCtx.strokeStyle = "#254530";
+      stripCtx.lineWidth = 4;
+      stripCtx.beginPath();
+      stripCtx.arc(r.x + 28, r.y + 28, 22, 0, Math.PI * 2);
+      stripCtx.fill();
+      stripCtx.stroke();
+      stripCtx.fillStyle = "#223F2C";
+      stripCtx.font = `700 20px "Fredoka", "Nunito", sans-serif`;
+      stripCtx.fillText(`0${idx + 1}`, r.x + 28, r.y + 29);
+      stripCtx.restore();
+    });
+
+    // 5. Footer Zone (Caption + Official Date + First Date Wish)
+    const captionStr = (
+      ps.caption || `Our Day One · Answered "${currentRecord.choice}"`
+    ).trim();
+    fitCanvasFontText(
+      stripCtx,
+      captionStr,
+      860,
+      44,
+      `"Caveat", "Fredoka", "Nunito", sans-serif`,
+      700
+    );
+    stripCtx.fillStyle = theme.ink;
+    stripCtx.fillText(captionStr, STRIP_W / 2, 1742);
+
+    if (ps.showDate) {
+      const dateStr = formatOfficialDate(new Date(currentRecord.acceptedAt));
+      stripCtx.fillStyle = theme.subInk;
+      stripCtx.font = `700 25px "Fredoka", "Nunito", sans-serif`;
+      stripCtx.fillText(
+        `♥ ${dateStr} · Answered "${currentRecord.choice}" ♥`,
+        STRIP_W / 2,
+        1788
+      );
+    }
+
+    if (ps.showDateIdea && currentRecord.dateIdea) {
+      const wish = `First date: ${currentRecord.dateIdea}`;
+      stripCtx.font = `700 22px "Fredoka", "Nunito", sans-serif`;
+      const tw = stripCtx.measureText(wish).width;
+      const pw = Math.min(820, tw + 48);
+      stripCtx.fillStyle = theme.cardMat;
+      stripCtx.strokeStyle = "#254530";
+      stripCtx.lineWidth = 3.5;
+      roundRect(stripCtx, STRIP_W / 2 - pw / 2, 1814, pw, 42, 21);
+      stripCtx.fill();
+      stripCtx.stroke();
+      stripCtx.fillStyle = theme.ink;
+      stripCtx.fillText(wish, STRIP_W / 2, 1836);
+    } else {
+      stripCtx.fillStyle = theme.subInk;
+      stripCtx.font = `700 18px "Fredoka", "Nunito", sans-serif`;
+      stripCtx.fillText("RIBBIT · HOPPY ALWAYS", STRIP_W / 2, 1838);
+    }
+
+    // Update interactive click hotspots over the live 9:16 preview
+    renderHotspots(rects);
+  }
+
+  function renderHotspots(rects) {
+    stripHotspots.innerHTML = "";
+    rects.forEach((r, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "slot-hotspot";
+      btn.style.left = `${(r.x / STRIP_W) * 100}%`;
+      btn.style.top = `${(r.y / STRIP_H) * 100}%`;
+      btn.style.width = `${(r.w / STRIP_W) * 100}%`;
+      btn.style.height = `${(r.h / STRIP_H) * 100}%`;
+      btn.setAttribute(
+        "aria-label",
+        currentRecord.photos[idx]
+          ? `Edit photo slot ${idx + 1}`
+          : `Add photo to slot ${idx + 1}`
+      );
+      btn.addEventListener("click", () => openSlotSheet(idx));
+      stripHotspots.appendChild(btn);
+    });
+  }
+
+  function renderSlotUI() {
+    if (!currentRecord) return;
+    const count = getSlotCount(currentRecord.photostrip.layout);
+    slotPillsEl.innerHTML = "";
+    for (let i = 0; i < count; i++) {
+      const filled = Boolean(currentRecord.photos[i]);
+      const pill = document.createElement("button");
+      pill.type = "button";
+      pill.className = `slot-pill${filled ? " filled" : ""}`;
+      pill.dataset.slot = String(i);
+      pill.textContent = filled ? `✓ Photo ${i + 1}` : `+ Photo ${i + 1}`;
+      pill.addEventListener("click", () => openSlotSheet(i));
+      slotPillsEl.appendChild(pill);
+    }
+  }
+
+  function syncPhotoboxControls() {
+    if (!currentRecord) return;
+    const ps = currentRecord.photostrip;
+
+    layoutPills.querySelectorAll(".opt-pill").forEach((b) => {
+      b.classList.toggle("active", b.dataset.layout === ps.layout);
+    });
+    themePills.querySelectorAll(".opt-pill").forEach((b) => {
+      b.classList.toggle("active", b.dataset.theme === ps.theme);
+    });
+    filterPills.querySelectorAll(".opt-pill").forEach((b) => {
+      b.classList.toggle("active", b.dataset.filter === ps.filter);
+    });
+    stickerPills.querySelectorAll(".opt-pill").forEach((b) => {
+      b.classList.toggle("active", b.dataset.stickers === ps.stickers);
+    });
+
+    stripTitleInput.value = ps.title;
+    stripCaptionInput.value = ps.caption;
+    toggleShowDate.checked = ps.showDate;
+    toggleShowWish.checked = ps.showDateIdea;
+  }
+
+  function preloadCachedPhotos(done) {
+    if (!currentRecord) return done();
+    let pending = 0;
+    let finished = false;
+    const check = () => {
+      if (pending === 0 && !finished) {
+        finished = true;
+        done();
+      }
+    };
+    currentRecord.photos.forEach((src, idx) => {
+      if (!src) {
+        delete slotImageCache[idx];
+        return;
+      }
+      if (slotImageCache[idx] && slotImageCache[idx].src === src) return;
+      pending += 1;
+      const img = new Image();
+      img.onload = () => {
+        slotImageCache[idx] = img;
+        pending -= 1;
+        check();
+      };
+      img.onerror = () => {
+        delete slotImageCache[idx];
+        pending -= 1;
+        check();
+      };
+      img.src = src;
+    });
+    check();
+  }
+
+  function setSlotPhoto(idx, dataUrl) {
+    if (!currentRecord) return;
+    currentRecord.photos[idx] = dataUrl;
+    const saved = saveState(currentRecord);
+    if (!saved) {
+      showToast("Photo added! (Save PNG to keep it forever)");
+    }
+    preloadCachedPhotos(() => {
+      renderPhotostrip();
+      renderSlotUI();
+    });
+  }
+
+  // Customization Listeners
+  layoutPills.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-layout]");
+    if (!btn || !currentRecord) return;
+    currentRecord.photostrip.layout = btn.dataset.layout;
+    saveState(currentRecord);
+    syncPhotoboxControls();
+    renderPhotostrip();
+    renderSlotUI();
+    soundEngine.playRibbitPop();
+  });
+
+  themePills.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-theme]");
+    if (!btn || !currentRecord) return;
+    currentRecord.photostrip.theme = btn.dataset.theme;
+    saveState(currentRecord);
+    syncPhotoboxControls();
+    renderPhotostrip();
+    soundEngine.playRibbitPop();
+  });
+
+  filterPills.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-filter]");
+    if (!btn || !currentRecord) return;
+    currentRecord.photostrip.filter = btn.dataset.filter;
+    saveState(currentRecord);
+    syncPhotoboxControls();
+    renderPhotostrip();
+  });
+
+  stickerPills.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-stickers]");
+    if (!btn || !currentRecord) return;
+    currentRecord.photostrip.stickers = btn.dataset.stickers;
+    saveState(currentRecord);
+    syncPhotoboxControls();
+    renderPhotostrip();
+  });
+
+  stripTitleInput.addEventListener("input", () => {
+    if (!currentRecord) return;
+    currentRecord.photostrip.title = stripTitleInput.value;
+    saveState(currentRecord);
+    renderPhotostrip();
+  });
+
+  stripCaptionInput.addEventListener("input", () => {
+    if (!currentRecord) return;
+    currentRecord.photostrip.caption = stripCaptionInput.value;
+    saveState(currentRecord);
+    renderPhotostrip();
+  });
+
+  toggleShowDate.addEventListener("change", () => {
+    if (!currentRecord) return;
+    currentRecord.photostrip.showDate = toggleShowDate.checked;
+    saveState(currentRecord);
+    renderPhotostrip();
+  });
+
+  toggleShowWish.addEventListener("change", () => {
+    if (!currentRecord) return;
+    currentRecord.photostrip.showDateIdea = toggleShowWish.checked;
+    saveState(currentRecord);
+    renderPhotostrip();
+  });
+
+  // Download exact 1080x1920 9:16 PNG
+  downloadStripBtn.addEventListener("click", () => {
+    if (!currentRecord) return;
+    renderPhotostrip();
+    const link = document.createElement("a");
+    link.download = "fourtyia-frog-photostrip-9x16.png";
+    link.href = photostripCanvas.toDataURL("image/png");
+    link.click();
+    soundEngine.playCelebration();
+    const r = downloadStripBtn.getBoundingClientRect();
+    burstConfetti(r.left + r.width / 2, r.top, 42, true);
+    showToast("9:16 Frog Photostrip saved! 🐸♥");
+  });
+
+  // =========================================================================
+  // SLOT ACTION SHEET
+  // =========================================================================
+  function openSlotSheet(idx) {
+    if (!currentRecord) return;
+    activeSlotIndex = idx;
+    const count = getSlotCount(currentRecord.photostrip.layout);
+    const hasPhoto = Boolean(currentRecord.photos[idx]);
+    slotSheetTitle.textContent = `Photo #${idx + 1} of ${count}`;
+    slotSnapBtn.textContent = hasPhoto
+      ? "Retake with Camera"
+      : "Snap with Camera";
+    slotSwapBtn.hidden = !hasPhoto || count <= 1;
+    slotRemoveBtn.hidden = !hasPhoto;
+    slotSheetModal.hidden = false;
+  }
+
+  function closeSlotSheet() {
+    slotSheetModal.hidden = true;
+  }
+
+  closeSlotSheetBtn.addEventListener("click", closeSlotSheet);
+  slotSheetModal.addEventListener("click", (e) => {
+    if (e.target === slotSheetModal) closeSlotSheet();
+  });
+
+  slotSnapBtn.addEventListener("click", () => {
+    closeSlotSheet();
+    isAutoShooting = false;
+    autoShootQueue = [];
+    openCameraBooth(activeSlotIndex);
+  });
+
+  slotGalleryBtn.addEventListener("click", () => {
+    closeSlotSheet();
+    photoFileInput.click();
+  });
+
+  slotSwapBtn.addEventListener("click", () => {
+    if (!currentRecord) return;
+    const count = getSlotCount(currentRecord.photostrip.layout);
+    const nextIdx = (activeSlotIndex + 1) % count;
+    const tmp = currentRecord.photos[activeSlotIndex];
+    currentRecord.photos[activeSlotIndex] = currentRecord.photos[nextIdx];
+    currentRecord.photos[nextIdx] = tmp;
+    saveState(currentRecord);
+    preloadCachedPhotos(() => {
+      renderPhotostrip();
+      renderSlotUI();
+    });
+    closeSlotSheet();
+    showToast(`Swapped Photo #${activeSlotIndex + 1} & #${nextIdx + 1}`);
+  });
+
+  slotRemoveBtn.addEventListener("click", () => {
+    if (!currentRecord) return;
+    currentRecord.photos[activeSlotIndex] = null;
+    delete slotImageCache[activeSlotIndex];
+    saveState(currentRecord);
+    renderPhotostrip();
+    renderSlotUI();
+    closeSlotSheet();
+    showToast(`Cleared Photo #${activeSlotIndex + 1}`);
+  });
+
+  // =========================================================================
+  // FILE UPLOAD & IMAGE COMPRESSION
+  // =========================================================================
+  function compressSourceToDataUrl(source, srcW, srcH, mirrorX, overlayType) {
+    const outW = 720;
+    const outH = 540;
+    const c = document.createElement("canvas");
+    c.width = outW;
+    c.height = outH;
+    const g = c.getContext("2d");
+
+    const targetRatio = outW / outH;
+    const srcRatio = srcW / srcH;
+    let sx = 0,
+      sy = 0,
+      sw = srcW,
+      sh = srcH;
     if (srcRatio > targetRatio) {
       sw = srcH * targetRatio;
       sx = (srcW - sw) / 2;
@@ -1078,36 +1931,124 @@
 
     g.save();
     if (mirrorX) {
-      g.translate(targetW, 0);
+      g.translate(outW, 0);
       g.scale(-1, 1);
     }
-    g.drawImage(source, sx, sy, sw, sh, 0, 0, targetW, targetH);
+    g.drawImage(source, sx, sy, sw, sh, 0, 0, outW, outH);
     g.restore();
 
-    return offscreen.toDataURL("image/jpeg", 0.84);
+    // Bake optional Frog Camera Overlay into shot
+    if (overlayType === "frog") {
+      drawCanvasFrog(g, 88, 86, 98, -0.14);
+      drawCanvasFrog(g, outW - 88, 86, 98, 0.14, "mint");
+    } else if (overlayType === "hearts") {
+      drawStripStickerHeart(g, 76, 78, 38, -0.2, "#FF94A8");
+      drawStripStickerHeart(g, outW - 76, 82, 34, 0.2, "#FFB8C9");
+      drawStripStar(g, 92, outH - 76, 28, 0.2, "#FFE066");
+      drawStripStar(g, outW - 92, outH - 76, 28, -0.15, "#FFE066");
+    } else if (overlayType === "pond") {
+      drawCanvasLilyPad(g, 74, outH - 70, 56, -0.4);
+      drawCanvasDaisy(g, outW - 74, 72, 38, "#FFFFFF");
+      drawCanvasDaisy(g, 74, 72, 30, "#FFE8F0");
+    }
+
+    return c.toDataURL("image/jpeg", 0.78);
   }
 
   function handleSelectedImageFile(file) {
     if (!file || !file.type.startsWith("image/")) {
-      showToast("Please choose an image file.");
+      showToast("Please pick a valid image file.");
       return;
     }
     const reader = new FileReader();
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const dataUrl = coverCropToDataUrl(
+        const dataUrl = compressSourceToDataUrl(
           img,
           img.naturalWidth || img.width,
           img.naturalHeight || img.height,
-          false
+          false,
+          "none"
         );
-        savePhotoDataUrl(dataUrl);
+        setSlotPhoto(activeSlotIndex, dataUrl);
+        soundEngine.playRibbitPop();
+        showToast(`Photo #${activeSlotIndex + 1} updated! 🐸`);
       };
       img.src = reader.result;
     };
     reader.readAsDataURL(file);
   }
+
+  photoFileInput.addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (file) handleSelectedImageFile(file);
+    e.target.value = "";
+  });
+
+  nativeCameraInput.addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (file) handleSelectedImageFile(file);
+    e.target.value = "";
+  });
+
+  // =========================================================================
+  // LIVE FROG CAMERA BOOTH + AUTO-SHOOT SEQUENCE
+  // =========================================================================
+  function renderLiveCameraOverlay() {
+    if (cameraOverlayType === "frog") {
+      cameraOverlayLayer.innerHTML = `
+        <svg viewBox="0 0 400 300" width="100%" height="100%">
+          <g transform="translate(52 46) rotate(-10)">
+            <circle cx="-12" cy="-12" r="9" fill="#6CCB7F" stroke="#254530" stroke-width="3"/>
+            <circle cx="12" cy="-12" r="9" fill="#6CCB7F" stroke="#254530" stroke-width="3"/>
+            <ellipse cx="0" cy="4" rx="22" ry="15" fill="#6CCB7F" stroke="#254530" stroke-width="3"/>
+            <circle cx="-12" cy="-12" r="3" fill="#223F2C"/>
+            <circle cx="12" cy="-12" r="3" fill="#223F2C"/>
+            <circle cx="-12" cy="5" r="4" fill="#FF94A8"/>
+            <circle cx="12" cy="5" r="4" fill="#FF94A8"/>
+            <path d="M-7 6 Q0 12 7 6" fill="none" stroke="#254530" stroke-width="2.6" stroke-linecap="round"/>
+          </g>
+          <g transform="translate(348 46) rotate(10)">
+            <circle cx="-12" cy="-12" r="9" fill="#8FE0B5" stroke="#254530" stroke-width="3"/>
+            <circle cx="12" cy="-12" r="9" fill="#8FE0B5" stroke="#254530" stroke-width="3"/>
+            <ellipse cx="0" cy="4" rx="22" ry="15" fill="#8FE0B5" stroke="#254530" stroke-width="3"/>
+            <circle cx="-12" cy="-12" r="3" fill="#223F2C"/>
+            <circle cx="12" cy="-12" r="3" fill="#223F2C"/>
+            <circle cx="-12" cy="5" r="4" fill="#FF94A8"/>
+            <circle cx="12" cy="5" r="4" fill="#FF94A8"/>
+            <path d="M-7 6 Q0 12 7 6" fill="none" stroke="#254530" stroke-width="2.6" stroke-linecap="round"/>
+          </g>
+        </svg>`;
+    } else if (cameraOverlayType === "hearts") {
+      cameraOverlayLayer.innerHTML = `
+        <svg viewBox="0 0 400 300" width="100%" height="100%">
+          <text x="24" y="54" font-size="34">💗</text>
+          <text x="342" y="56" font-size="30">💖</text>
+          <text x="28" y="274" font-size="26">⭐</text>
+          <text x="346" y="274" font-size="26">⭐</text>
+        </svg>`;
+    } else if (cameraOverlayType === "pond") {
+      cameraOverlayLayer.innerHTML = `
+        <svg viewBox="0 0 400 300" width="100%" height="100%">
+          <circle cx="42" cy="260" r="30" fill="#6CD080" stroke="#254530" stroke-width="3"/>
+          <circle cx="356" cy="44" r="18" fill="#FFE066" stroke="#254530" stroke-width="3"/>
+          <circle cx="44" cy="44" r="14" fill="#FFE8EE" stroke="#254530" stroke-width="3"/>
+        </svg>`;
+    } else {
+      cameraOverlayLayer.innerHTML = "";
+    }
+  }
+
+  camOverlayPills.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-overlay]");
+    if (!btn) return;
+    cameraOverlayType = btn.dataset.overlay;
+    camOverlayPills
+      .querySelectorAll(".opt-pill")
+      .forEach((b) => b.classList.toggle("active", b === btn));
+    renderLiveCameraOverlay();
+  });
 
   function stopCameraStream() {
     if (countdownTimerId) {
@@ -1115,14 +2056,17 @@
       countdownTimerId = null;
     }
     cameraCountdown.textContent = "";
+    cameraPoseBanner.hidden = true;
     if (cameraStream) {
-      cameraStream.getTracks().forEach((track) => track.stop());
+      cameraStream.getTracks().forEach((t) => t.stop());
       cameraStream = null;
     }
     cameraVideo.srcObject = null;
   }
 
   function closeCameraModal() {
+    isAutoShooting = false;
+    autoShootQueue = [];
     stopCameraStream();
     cameraModal.hidden = true;
   }
@@ -1130,7 +2074,7 @@
   async function startCameraStream() {
     stopCameraStream();
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      throw new Error("Camera API unavailable");
+      throw new Error("Camera unavailable");
     }
     cameraStream = await navigator.mediaDevices.getUserMedia({
       video: {
@@ -1145,13 +2089,23 @@
     await cameraVideo.play();
   }
 
-  async function openCameraBooth() {
+  async function openCameraBooth(slotIdx) {
+    activeSlotIndex = slotIdx;
+    const count = getSlotCount(currentRecord.photostrip.layout);
+    cameraStatusText.textContent = isAutoShooting
+      ? `Auto-Shoot · Photo #${slotIdx + 1} of ${count}`
+      : `Photo #${slotIdx + 1} of ${count}`;
+    renderLiveCameraOverlay();
     cameraModal.hidden = false;
+
     try {
       await startCameraStream();
+      if (isAutoShooting) {
+        runCountdownAndSnap();
+      }
     } catch {
       closeCameraModal();
-      showToast("Opening phone camera / photo picker...");
+      showToast("Opening phone camera / gallery picker...");
       nativeCameraInput.click();
     }
   }
@@ -1161,67 +2115,101 @@
     cameraFlash.classList.remove("flash-on");
     void cameraFlash.offsetWidth;
     cameraFlash.classList.add("flash-on");
+    soundEngine.playShutter();
 
-    const dataUrl = coverCropToDataUrl(
+    const dataUrl = compressSourceToDataUrl(
       cameraVideo,
       cameraVideo.videoWidth,
       cameraVideo.videoHeight,
-      cameraFacing === "user"
+      cameraFacing === "user",
+      cameraOverlayType
     );
-    setTimeout(() => {
-      closeCameraModal();
-      savePhotoDataUrl(dataUrl);
-    }, 240);
+    const targetIdx = activeSlotIndex;
+    setSlotPhoto(targetIdx, dataUrl);
+
+    if (isAutoShooting && autoShootQueue.length > 0) {
+      const nextSlot = autoShootQueue.shift();
+      const total = autoShootTotal;
+      cameraPoseBanner.hidden = false;
+      cameraPoseBanner.textContent = `Cute! Next pose (#${nextSlot + 1}/${total})...`;
+      activeSlotIndex = nextSlot;
+      cameraStatusText.textContent = `Auto-Shoot · Photo #${nextSlot + 1} of ${total}`;
+
+      setTimeout(() => {
+        if (!isAutoShooting || cameraModal.hidden) return;
+        cameraPoseBanner.hidden = true;
+        runCountdownAndSnap();
+      }, 1050);
+    } else if (isAutoShooting) {
+      // Finished all auto-shoot slots!
+      setTimeout(() => {
+        closeCameraModal();
+        soundEngine.playCelebration();
+        const r = photostripCanvas.getBoundingClientRect();
+        burstConfetti(r.left + r.width / 2, r.top + r.height * 0.4, 58, true);
+        showToast("All photos snapped! Your 9:16 strip is ready! 🐸♥");
+      }, 320);
+    } else {
+      setTimeout(() => {
+        closeCameraModal();
+        showToast(`Photo #${targetIdx + 1} captured! 🐸`);
+      }, 240);
+    }
   }
 
-  function triggerCountdownSnap() {
+  function runCountdownAndSnap() {
     if (countdownTimerId) return;
     let count = 3;
     cameraCountdown.textContent = String(count);
-    soundEngine.playNote(440, 0, 0.25, 0.02);
+    soundEngine.playNote(520, 0, 0.14, 0.025, "triangle");
 
     countdownTimerId = setInterval(() => {
+      if (cameraModal.hidden) {
+        clearInterval(countdownTimerId);
+        countdownTimerId = null;
+        return;
+      }
       count -= 1;
       if (count > 0) {
         cameraCountdown.textContent = String(count);
-        soundEngine.playNote(440, 0, 0.25, 0.02);
+        soundEngine.playNote(520, 0, 0.14, 0.025, "triangle");
       } else {
         clearInterval(countdownTimerId);
         countdownTimerId = null;
         cameraCountdown.textContent = "";
         snapCameraFrame();
       }
-    }, 900);
+    }, 850);
   }
 
-  openCameraBtn.addEventListener("click", openCameraBooth);
-  retakePhotoBtn.addEventListener("click", openCameraBooth);
-  choosePhotoBtn.addEventListener("click", () => photoFileInput.click());
-
-  removePhotoBtn.addEventListener("click", () => {
+  autoShootBtn.addEventListener("click", () => {
     if (!currentRecord) return;
-    delete currentRecord.photoDataUrl;
-    saveState(currentRecord);
-    renderDayOnePhoto(currentRecord);
-    showToast("Photo removed");
-  });
+    const count = getSlotCount(currentRecord.photostrip.layout);
+    const empties = [];
+    for (let i = 0; i < count; i++) {
+      if (!currentRecord.photos[i]) empties.push(i);
+    }
 
-  photoFileInput.addEventListener("change", (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (file) handleSelectedImageFile(file);
-    e.target.value = "";
-  });
+    let targets = empties;
+    if (targets.length === 0) {
+      if (!window.confirm("All slots are filled! Retake all photos from Photo #1?")) {
+        return;
+      }
+      targets = Array.from({ length: count }, (_, i) => i);
+    }
 
-  nativeCameraInput.addEventListener("change", (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (file) handleSelectedImageFile(file);
-    e.target.value = "";
+    isAutoShooting = true;
+    autoShootTotal = count;
+    const first = targets.shift();
+    autoShootQueue = targets;
+    openCameraBooth(first);
   });
 
   closeCameraBtn.addEventListener("click", closeCameraModal);
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !cameraModal.hidden) {
-      closeCameraModal();
+    if (e.key === "Escape") {
+      if (!cameraModal.hidden) closeCameraModal();
+      if (!slotSheetModal.hidden) closeSlotSheet();
     }
   });
   cameraModal.addEventListener("click", (e) => {
@@ -1233,258 +2221,16 @@
       await startCameraStream();
     } catch {
       cameraFacing = cameraFacing === "user" ? "environment" : "user";
-      showToast("Other camera is not available on this device");
+      showToast("Other camera is unavailable on this device");
     }
   });
   shutterBtn.addEventListener("click", snapCameraFrame);
-  timerShutterBtn.addEventListener("click", triggerCountdownSnap);
+  timerShutterBtn.addEventListener("click", runCountdownAndSnap);
   cameraNativeFallbackBtn.addEventListener("click", () => {
     closeCameraModal();
     photoFileInput.click();
   });
 
-  // =========================================================================
-  // KEEPSAKE PNG GENERATOR (1080x1350 or 1080x1640 with Day One Polaroid)
-  // =========================================================================
-  function wrapCanvasText(context, text, x, y, maxWidth, lineHeight) {
-    const words = text.split(" ");
-    let line = "";
-    let currY = y;
-    for (let n = 0; n < words.length; n++) {
-      const testLine = line + words[n] + " ";
-      const metrics = context.measureText(testLine);
-      if (metrics.width > maxWidth && n > 0) {
-        context.fillText(line.trim(), x, currY);
-        line = words[n] + " ";
-        currY += lineHeight;
-      } else {
-        line = testLine;
-      }
-    }
-    if (line.trim()) {
-      context.fillText(line.trim(), x, currY);
-    }
-    return currY;
-  }
-
-  function loadImageAsync(src) {
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = reject;
-      img.src = src;
-    });
-  }
-
-  async function downloadKeepsakePng() {
-    if (!currentRecord) return;
-
-    let photoImg = null;
-    if (currentRecord.photoDataUrl) {
-      try {
-        photoImg = await loadImageAsync(currentRecord.photoDataUrl);
-      } catch {
-        photoImg = null;
-      }
-    }
-
-    const hasPhoto = Boolean(photoImg);
-    const canvasW = 1080;
-    const canvasH = hasPhoto ? 1660 : 1350;
-
-    const c = document.createElement("canvas");
-    c.width = canvasW;
-    c.height = canvasH;
-    const g = c.getContext("2d");
-
-    // Background gradient
-    const bg = g.createLinearGradient(0, 0, canvasW, canvasH);
-    bg.addColorStop(0, "#FBF6F0");
-    bg.addColorStop(1, "#EFE1D3");
-    g.fillStyle = bg;
-    g.fillRect(0, 0, canvasW, canvasH);
-
-    // Inner stationery card
-    g.save();
-    g.shadowColor = "rgba(72, 37, 45, 0.14)";
-    g.shadowBlur = 45;
-    g.shadowOffsetY = 18;
-    g.fillStyle = "#FFFDF9";
-    roundRect(g, 90, 95, 900, canvasH - 190, 32);
-    g.fill();
-    g.restore();
-
-    // Gold hairline frame
-    g.strokeStyle = "rgba(184, 139, 88, 0.4)";
-    g.lineWidth = 2;
-    roundRect(g, 116, 121, 848, canvasH - 242, 22);
-    g.stroke();
-
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-
-    let cursorY = 235;
-    if (!hasPhoto) {
-      // Heart badge
-      g.fillStyle = "#F8E9EC";
-      g.beginPath();
-      g.arc(540, 245, 44, 0, Math.PI * 2);
-      g.fill();
-      g.fillStyle = "#9E374A";
-      g.font = "36px Georgia, serif";
-      g.fillText("♥", 540, 248);
-      cursorY = 335;
-    } else {
-      cursorY = 188;
-    }
-
-    // Top label
-    g.fillStyle = "#9E374A";
-    g.font = "600 22px sans-serif";
-    g.fillText("OFFICIALLY TOGETHER", 540, cursorY);
-
-    // Couple Title
-    g.fillStyle = "#2D1F24";
-    g.font = "italic 600 54px Georgia, serif";
-    const lastLineY = wrapCanvasText(
-      g,
-      getCoupleLine(),
-      540,
-      cursorY + 72,
-      760,
-      64
-    );
-
-    let afterHeaderY = Math.max(cursorY + 175, lastLineY + 52);
-
-    // Polaroid Photo Frame if photo captured
-    if (hasPhoto) {
-      const matW = 540;
-      const matH = 445;
-      const matX = (canvasW - matW) / 2;
-      const matY = afterHeaderY;
-
-      g.save();
-      g.translate(540, matY + matH / 2);
-      g.rotate(-0.018);
-      g.shadowColor = "rgba(45, 31, 36, 0.18)";
-      g.shadowBlur = 28;
-      g.shadowOffsetY = 12;
-      g.fillStyle = "#FFFFFF";
-      roundRect(g, -matW / 2, -matH / 2, matW, matH, 16);
-      g.fill();
-      g.restore();
-
-      g.save();
-      g.translate(540, matY + matH / 2);
-      g.rotate(-0.018);
-      g.strokeStyle = "rgba(184, 139, 88, 0.3)";
-      g.lineWidth = 2;
-      roundRect(g, -matW / 2, -matH / 2, matW, matH, 16);
-      g.stroke();
-
-      // Photo inside Polaroid mat
-      const imgX = -matW / 2 + 24;
-      const imgY = -matH / 2 + 24;
-      const imgW = matW - 48;
-      const imgH = 345;
-      g.beginPath();
-      roundRect(g, imgX, imgY, imgW, imgH, 8);
-      g.clip();
-      g.drawImage(photoImg, imgX, imgY, imgW, imgH);
-      g.restore();
-
-      // Polaroid caption
-      g.save();
-      g.translate(540, matY + matH / 2);
-      g.rotate(-0.018);
-      g.fillStyle = "#2D1F24";
-      g.font = "italic 30px Georgia, serif";
-      g.fillText(
-        `Day One · ${formatOfficialDate(new Date(currentRecord.acceptedAt))}`,
-        0,
-        matH / 2 - 36
-      );
-      g.restore();
-
-      afterHeaderY = matY + matH + 38;
-    }
-
-    // Date highlight box
-    const boxY = afterHeaderY;
-    g.fillStyle = "#FAF0EA";
-    roundRect(g, 175, boxY, 730, 230, 22);
-    g.fill();
-    g.strokeStyle = "rgba(184, 139, 88, 0.35)";
-    g.stroke();
-
-    const dateObj = new Date(currentRecord.acceptedAt);
-    g.fillStyle = "#9E374A";
-    g.font = "600 20px sans-serif";
-    g.fillText("OUR DAY ONE", 540, boxY + 52);
-
-    g.fillStyle = "#2D1F24";
-    g.font = "600 62px Georgia, serif";
-    g.fillText(formatOfficialDate(dateObj), 540, boxY + 125);
-
-    g.fillStyle = "#6F585F";
-    g.font = "28px sans-serif";
-    g.fillText(
-      `${formatWeekdayTime(dateObj)} · Answered "${currentRecord.choice}"`,
-      540,
-      boxY + 186
-    );
-
-    // Quote from letter
-    g.fillStyle = "#6F585F";
-    g.font = "italic 34px Georgia, serif";
-    wrapCanvasText(
-      g,
-      "“Now that you’re on your own again, I don’t want to hide it anymore.”",
-      540,
-      boxY + 322,
-      700,
-      48
-    );
-
-    // First date wish if picked
-    if (currentRecord.dateIdea) {
-      g.fillStyle = "#F6EDE0";
-      roundRect(g, 240, boxY + 432, 600, 64, 32);
-      g.fill();
-      g.fillStyle = "#7D2535";
-      g.font = "600 26px sans-serif";
-      g.fillText(`First date wish: ${currentRecord.dateIdea}`, 540, boxY + 465);
-    }
-
-    // Footer signature
-    g.fillStyle = "#988087";
-    g.font = "italic 32px Georgia, serif";
-    const sender = (cfg.senderName || "").trim();
-    g.fillText(
-      sender ? `Always, ${sender}` : "Always,",
-      540,
-      canvasH - 175
-    );
-
-    const link = document.createElement("a");
-    link.download = "fourtyia-our-day-one.png";
-    link.href = c.toDataURL("image/png");
-    link.click();
-    showToast("Keepsake card saved! ♥");
-  }
-
-  function roundRect(context, x, y, w, h, r) {
-    context.beginPath();
-    context.moveTo(x + r, y);
-    context.arcTo(x + w, y, x + w, y + h, r);
-    context.arcTo(x + w, y + h, x, y + h, r);
-    context.arcTo(x, y + h, x, y, r);
-    context.arcTo(x, y, x + w, y, r);
-    context.closePath();
-  }
-
-  downloadCardBtn.addEventListener("click", downloadKeepsakePng);
   soundToggle.addEventListener("click", () => soundEngine.toggle());
 
   // =========================================================================
@@ -1492,25 +2238,30 @@
   // =========================================================================
   function init() {
     hydrateConfig();
-    resizeCanvas();
-    initAmbientMotes();
-    renderCanvas();
+    resizeAmbientCanvas();
+    initAmbientParticles();
+    renderAmbientLoop();
 
     window.addEventListener("resize", () => {
-      resizeCanvas();
-      initAmbientMotes();
+      resizeAmbientCanvas();
+      initAmbientParticles();
     });
 
-    // Support ?reset=1 URL query to reset test state easily
+    // Re-draw photostrip cleanly once web fonts load
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        if (currentRecord) renderPhotostrip();
+      });
+    }
+
     const params = new URLSearchParams(window.location.search);
     if (params.get("reset") === "1") {
       clearSavedState();
       window.history.replaceState({}, "", window.location.pathname);
     }
 
-    // If she already said Yes/Sure on this device, restore Our Day One!
     const saved = loadSavedState();
-    if (saved && saved.acceptedAt && !isReviewMode) {
+    if (saved && saved.acceptedAt) {
       renderCelebration(saved, false);
     } else {
       showScreen("envelope");
