@@ -6,13 +6,16 @@
     <title>QR Card Generator — For Fourtyia</title>
     <style>
       :root {
-        --bg: #f8f1e9;
-        --card: #fffdf9;
-        --ink: #2d1f24;
-        --muted: #6f585f;
-        --crimson: #9e374a;
-        --crimson-dark: #7d2535;
-        --border: #e6d6c6;
+        --bg-1: #dff7d4;
+        --bg-2: #c5f0d1;
+        --card: #fffef6;
+        --ink: #223f2c;
+        --muted: #4c6e56;
+        --leaf: #59be74;
+        --leaf-bright: #70d386;
+        --butter: #ffe066;
+        --blush: #ff94a8;
+        --stroke: #254530;
       }
 
       * {
@@ -22,9 +25,10 @@
       body {
         margin: 0;
         min-height: 100vh;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-family: "Fredoka", "Nunito", -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
         color: var(--ink);
-        background: linear-gradient(160deg, #fbf6f0 0%, #efe2d5 100%);
+        background: linear-gradient(160deg, var(--bg-1) 0%, var(--bg-2) 100%);
         padding: 28px 16px 48px;
         display: flex;
         justify-content: center;
@@ -32,7 +36,7 @@
 
       .wrap {
         width: 100%;
-        max-width: 780px;
+        max-width: 790px;
         display: grid;
         grid-template-columns: 1fr;
         gap: 20px;
@@ -47,18 +51,16 @@
 
       .panel {
         background: var(--card);
-        border: 1px solid var(--border);
-        border-radius: 18px;
+        border: 3.5px solid var(--stroke);
+        border-radius: 24px;
         padding: 24px;
-        box-shadow: 0 20px 44px -20px rgba(72, 37, 45, 0.16);
+        box-shadow: 0 7px 0 var(--stroke), 0 18px 34px -12px rgba(34, 63, 44, 0.22);
       }
 
       h1 {
         margin: 0 0 6px;
-        font-family: Georgia, serif;
-        font-style: italic;
         font-size: 1.65rem;
-        color: var(--crimson-dark);
+        color: var(--ink);
       }
 
       .subtitle {
@@ -71,7 +73,7 @@
       label {
         display: block;
         font-size: 0.82rem;
-        font-weight: 600;
+        font-weight: 700;
         color: var(--ink);
         margin-bottom: 6px;
       }
@@ -80,17 +82,18 @@
       input[type="url"] {
         width: 100%;
         padding: 11px 13px;
-        border-radius: 10px;
-        border: 1px solid var(--border);
+        border-radius: 12px;
+        border: 2.5px solid var(--stroke);
         background: #fff;
         font-size: 0.94rem;
+        font-weight: 600;
         color: var(--ink);
         margin-bottom: 14px;
       }
 
       input:focus {
-        outline: 2px solid rgba(158, 55, 74, 0.25);
-        border-color: var(--crimson);
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(112, 211, 134, 0.45);
       }
 
       .style-row {
@@ -102,36 +105,37 @@
 
       .mode-btn {
         padding: 10px 12px;
-        border-radius: 10px;
-        border: 1px solid var(--border);
-        background: #faf4ed;
+        border-radius: 999px;
+        border: 2.5px solid var(--stroke);
+        background: #f2fceb;
         color: var(--ink);
         font-size: 0.86rem;
-        font-weight: 600;
+        font-weight: 700;
         cursor: pointer;
+        box-shadow: 0 3px 0 var(--stroke);
       }
 
       .mode-btn.active {
-        background: #f8e9ec;
-        border-color: var(--crimson);
-        color: var(--crimson-dark);
+        background: var(--butter);
       }
 
       .download-btn {
         width: 100%;
         padding: 13px 18px;
-        border: none;
+        border: 3px solid var(--stroke);
         border-radius: 999px;
-        background: linear-gradient(135deg, #a83c50 0%, #832536 100%);
-        color: #fffdf9;
-        font-size: 0.95rem;
-        font-weight: 600;
+        background: linear-gradient(180deg, var(--leaf-bright) 0%, var(--leaf) 100%);
+        color: #ffffff;
+        text-shadow: 0 2px 0 rgba(37, 69, 48, 0.35);
+        font-size: 0.96rem;
+        font-weight: 700;
         cursor: pointer;
-        box-shadow: 0 12px 24px -10px rgba(131, 37, 54, 0.55);
+        box-shadow: 0 5px 0 var(--stroke);
       }
 
       .download-btn:active {
-        transform: scale(0.98);
+        transform: translateY(2px);
+        box-shadow: 0 2px 0 var(--stroke);
       }
 
       .tip {
@@ -159,8 +163,8 @@
         width: 100%;
         max-width: 340px;
         height: auto;
-        border-radius: 14px;
-        border: 1px solid var(--border);
+        border-radius: 16px;
+        border: 3px solid var(--stroke);
         background: #fff;
       }
 
@@ -706,50 +710,99 @@
             canvas.width = 900;
             canvas.height = 1120;
             const bg = ctx.createLinearGradient(0, 0, 900, 1120);
-            bg.addColorStop(0, "#FBF6F0");
-            bg.addColorStop(1, "#EFE1D3");
+            bg.addColorStop(0, "#D6F5C8");
+            bg.addColorStop(1, "#A6E2A5");
             ctx.fillStyle = bg;
             ctx.fillRect(0, 0, 900, 1120);
 
-            ctx.save();
-            ctx.shadowColor = "rgba(72, 37, 45, 0.14)";
-            ctx.shadowBlur = 38;
-            ctx.shadowOffsetY = 14;
-            ctx.fillStyle = "#FFFDF9";
-            roundRect(ctx, 70, 80, 760, 960, 30);
-            ctx.fill();
-            ctx.restore();
+            // Soft polka dots
+            ctx.fillStyle = "rgba(255,255,255,0.45)";
+            for (let y = 30; y < 1120; y += 64) {
+              for (let x = 20; x < 900; x += 64) {
+                const ox = (Math.floor(y / 64) % 2) * 32;
+                ctx.beginPath();
+                ctx.arc(x + ox, y, 8, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
 
-            ctx.strokeStyle = "rgba(184, 139, 88, 0.42)";
-            ctx.lineWidth = 2;
-            roundRect(ctx, 94, 104, 712, 912, 22);
+            // Inner cream card with comic border
+            ctx.fillStyle = "rgba(37,69,48,0.2)";
+            roundRect(ctx, 78, 88, 760, 960, 34);
+            ctx.fill();
+
+            ctx.fillStyle = "#FFFEF6";
+            ctx.strokeStyle = "#254530";
+            ctx.lineWidth = 8;
+            roundRect(ctx, 68, 76, 764, 964, 34);
+            ctx.fill();
+            ctx.stroke();
+
+            // Cute frog ears + face header badge
+            const fx = 450, fy = 152;
+            ctx.fillStyle = "#6CCB7F";
+            ctx.strokeStyle = "#254530";
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.arc(fx - 26, fy - 24, 15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(fx + 26, fy - 24, 15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.ellipse(fx, fy, 42, 27, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = "#223F2C";
+            ctx.beginPath();
+            ctx.arc(fx - 26, fy - 24, 5, 0, Math.PI * 2);
+            ctx.arc(fx + 26, fy - 24, 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#FF94A8";
+            ctx.beginPath();
+            ctx.ellipse(fx - 24, fy + 2, 7.5, 4.5, 0, 0, Math.PI * 2);
+            ctx.ellipse(fx + 24, fy + 2, 7.5, 4.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "#254530";
+            ctx.lineWidth = 4;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(fx - 12, fy + 5);
+            ctx.quadraticCurveTo(fx, fy + 16, fx + 12, fy + 5);
             ctx.stroke();
 
             ctx.textAlign = "center";
-            ctx.fillStyle = "#9E374A";
-            ctx.font = "600 20px sans-serif";
-            ctx.fillText("A QUIET CONFESSION", 450, 175);
-
-            ctx.fillStyle = "#2D1F24";
-            ctx.font = "italic 600 48px Georgia, serif";
+            ctx.fillStyle = "#223F2C";
+            ctx.font = "700 44px sans-serif";
             ctx.fillText(titleInput.value.trim() || "For Fourtyia Arteuary", 450, 240);
 
             // White crisp QR frame (with generous quiet zone for instant scanning)
             ctx.fillStyle = "#FFFFFF";
-            roundRect(ctx, 180, 290, 540, 540, 20);
+            ctx.strokeStyle = "#254530";
+            ctx.lineWidth = 5;
+            roundRect(ctx, 180, 286, 540, 540, 24);
             ctx.fill();
-            ctx.strokeStyle = "rgba(184, 139, 88, 0.25)";
             ctx.stroke();
 
-            drawQRMatrix(qr.matrix, 225, 335, 450, "#2D1F24");
+            drawQRMatrix(qr.matrix, 225, 331, 450, "#1D3B26");
 
-            ctx.fillStyle = "#6F585F";
-            ctx.font = "italic 30px Georgia, serif";
-            ctx.fillText(captionInput.value.trim() || "Scan with your camera ♥", 450, 915);
+            // Cute caption pill
+            ctx.fillStyle = "#FFE066";
+            ctx.strokeStyle = "#254530";
+            ctx.lineWidth = 4;
+            roundRect(ctx, 210, 880, 480, 60, 30);
+            ctx.fill();
+            ctx.stroke();
 
-            ctx.fillStyle = "#9E374A";
-            ctx.font = "28px Georgia, serif";
-            ctx.fillText("♥", 450, 968);
+            ctx.fillStyle = "#223F2C";
+            ctx.font = "700 28px sans-serif";
+            ctx.fillText(captionInput.value.trim() || "Scan with your camera ♥", 450, 920);
+
+            ctx.fillStyle = "#356644";
+            ctx.font = "700 20px sans-serif";
+            ctx.fillText("RIBBIT · A LITTLE LETTER FOR YOU", 450, 985);
           }
 
           metaEl.textContent = `QR Version ${qr.version} (${qr.matrix.length}×${qr.matrix.length}) · Error Correction M`;
